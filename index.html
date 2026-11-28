@@ -1,0 +1,3801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="VaultLedger" />
+  <title>VaultLedger — Privacy-First Multi-Bank Budget Tracker</title>
+
+  <!-- ===================================================================== -->
+  <!-- STEP 1: PASTE YOUR FIREBASE CONFIG KEYS BELOW                         -->
+  <!-- Get these from Firebase Console -> Project Settings -> Your Apps      -->
+  <!-- ===================================================================== -->
+  <script>
+    window.VAULTLEDGER_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDCnu13w82b5l-SiTAS4qbRFDyS4HQS9x4",
+      authDomain: "vaultledger-personal.firebaseapp.com",
+      projectId: "vaultledger-personal",
+      storageBucket: "vaultledger-personal.firebasestorage.app",
+      messagingSenderId: "294734941960",
+      appId: "1:294734941960:web:c6725c22332c00e3ffe6bd"
+    };
+  </script>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              900: '#064e3b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Responsive Viewport & Base Typography */
+    html {
+      font-size: 16px;
+      -webkit-text-size-adjust: 100%;
+      overflow-x: hidden;
+      box-sizing: border-box;
+      scroll-behavior: smooth;
+    }
+    *, *::before, *::after {
+      box-sizing: inherit;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      max-width: 100vw;
+    }
+    /* Prevent iOS auto-zoom on form inputs by ensuring >= 16px */
+    input, select, textarea {
+      font-size: 16px;
+    }
+    @media (min-width: 640px) {
+      input.text-xs, select.text-xs {
+        font-size: 0.75rem;
+      }
+      input.text-sm, select.text-sm {
+        font-size: 0.875rem;
+      }
+    }
+    /* Responsive Media & Embeds Scaling */
+    img, video, canvas, audio, iframe, embed, object {
+      display: block;
+      max-width: 100%;
+    }
+    img, video {
+      height: auto;
+    }
+    iframe, embed, object {
+      border: 0;
+      width: 100%;
+    }
+    svg {
+      max-width: 100%;
+    }
+    /* Ensure minimum tap target of 44x44px */
+    .tap-target {
+      min-width: 44px;
+      min-height: 44px;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* Donut slice smooth transition */
+    .donut-segment {
+      transition: stroke-width 0.2s ease, opacity 0.2s ease;
+      cursor: pointer;
+    }
+    .donut-segment:hover {
+      opacity: 0.92;
+    }
+    /* Modal entrance animation */
+    @keyframes modalFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .animate-modal {
+      animation: modalFadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-emerald-100 selection:text-emerald-900">
+
+  <!-- ===================================================================== -->
+  <!-- FIREBASE AUTHENTICATION LOCK SCREEN OVERLAY                           -->
+  <!-- ===================================================================== -->
+  <div id="firebase-auth-overlay" class="hidden fixed inset-0 z-[60] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-modal">
+      <div class="p-6 sm:p-8 space-y-6">
+        <!-- Brand Header -->
+        <div class="flex flex-col items-center text-center space-y-2.5">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 flex items-center justify-center text-white shadow-md">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-xl font-bold text-slate-900 tracking-tight">VaultLedger Cloud Vault</h1>
+            <p class="text-sm text-slate-500 mt-1">Sign in to sync your private budget across Windows, iPad, and iPhone</p>
+          </div>
+        </div>
+
+        <!-- Loading Spinner State while checking session -->
+        <div id="auth-checking-state" class="py-6 flex flex-col items-center justify-center gap-3 text-slate-500">
+          <div class="w-7 h-7 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
+          <span class="text-sm font-medium">Verifying encrypted session...</span>
+        </div>
+
+        <!-- Sign-In Form -->
+        <form id="firebase-login-form" class="hidden space-y-4">
+          <div id="firebase-auth-error" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs sm:text-sm text-rose-700 font-medium"></div>
+
+          <div>
+            <label for="auth-email" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Email Address</label>
+            <input
+              id="auth-email"
+              type="email"
+              required
+              autocomplete="email"
+              placeholder="you@example.com"
+              class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl text-base bg-slate-50 border border-slate-200 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition"
+            />
+          </div>
+
+          <div>
+            <label for="auth-password" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Password</label>
+            <input
+              id="auth-password"
+              type="password"
+              required
+              autocomplete="current-password"
+              placeholder="••••••••••••"
+              class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl text-base bg-slate-50 border border-slate-200 text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition"
+            />
+          </div>
+
+          <button
+            id="btn-firebase-signin"
+            type="submit"
+            class="w-full min-h-[48px] py-3 px-4 rounded-xl text-base font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 transition shadow-sm flex items-center justify-center gap-2"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+            </svg>
+            <span id="btn-signin-text">Unlock Budget Vault</span>
+          </button>
+
+          <p class="text-xs text-center text-slate-400 leading-relaxed pt-1">
+            Protected by Firebase Authentication &amp; UID-locked Firestore Rules. Only users added in your Firebase Console can access this vault.
+          </p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Brand + Security & Cloud Sync Badge -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 flex items-center justify-center text-white shadow-sm shrink-0">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-slate-900 tracking-tight text-lg">VaultLedger</span>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200/80">
+              Nov 2026
+            </span>
+          </div>
+        </div>
+
+        <!-- Cloud Sync Status Pill -->
+        <div
+          id="cloud-sync-pill"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200/80"
+          title="Database synchronization status"
+        >
+          <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="cloud-sync-text">Local Mode</span>
+        </div>
+
+        <!-- Clickable Security Architecture Pill -->
+        <button
+          id="btn-security-info"
+          type="button"
+          title="Inspect Zero-Trust & Read-Only Open Banking Security Architecture"
+          class="hidden xl:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200/80 hover:bg-emerald-100/80 transition"
+        >
+          <span>Read-Only AIS • Zero Bank Passwords</span>
+          <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Primary Actions (Desktop Layout) -->
+      <div class="hidden md:flex items-center gap-2 shrink-0">
+        <button
+          id="btn-open-csv"
+          type="button"
+          class="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition shadow-2xs"
+        >
+          <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span>Import CSV</span>
+        </button>
+
+        <button
+          id="btn-open-connect"
+          type="button"
+          class="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition shadow-xs"
+        >
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Connect Bank</span>
+        </button>
+
+        <!-- More Data Options Dropdown -->
+        <div class="relative" id="data-menu-container">
+          <button
+            id="btn-data-menu"
+            type="button"
+            aria-label="Data & Export Options"
+            class="min-w-[44px] min-h-[44px] flex items-center justify-center p-2 rounded-xl text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 transition"
+          >
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+            </svg>
+          </button>
+          <div
+            id="data-menu-dropdown"
+            class="hidden absolute right-0 mt-2 w-64 rounded-2xl bg-white shadow-lg border border-slate-200/90 py-1.5 z-40"
+          >
+            <div id="menu-user-email-header" class="hidden px-4 py-2 border-b border-slate-100 text-xs text-slate-500 truncate"></div>
+            <button id="menu-manual-tx" type="button" class="w-full min-h-[44px] px-4 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+              </svg>
+              <span>Add Manual Transaction</span>
+            </button>
+            <button id="menu-export-csv" type="button" class="w-full min-h-[44px] px-4 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              <span>Export Clean Budget Report</span>
+            </button>
+            <button id="menu-security-modal" type="button" class="w-full min-h-[44px] px-4 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+              </svg>
+              <span>Security &amp; Privacy Audit</span>
+            </button>
+            <div class="my-1 border-t border-slate-100"></div>
+            <button id="menu-reset-demo" type="button" class="w-full min-h-[44px] px-4 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>Reset Demo Data</span>
+            </button>
+            <button id="menu-clear-all" type="button" class="w-full min-h-[44px] px-4 py-2.5 text-left text-sm text-rose-600 hover:bg-rose-50 flex items-center gap-2.5">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+              <span>Clear All Data</span>
+            </button>
+            <div id="menu-signout-divider" class="hidden my-1 border-t border-slate-100"></div>
+            <button id="menu-firebase-signout" type="button" class="hidden w-full min-h-[44px] px-4 py-2.5 text-left text-sm font-semibold text-slate-700 hover:bg-slate-50 items-center gap-2.5">
+              <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+              </svg>
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Hamburger Menu Button -->
+      <div class="flex md:hidden items-center gap-2">
+        <button
+          id="btn-mobile-menu-toggle"
+          type="button"
+          aria-label="Toggle navigation menu"
+          aria-expanded="false"
+          class="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 active:bg-slate-100 transition shadow-2xs"
+        >
+          <svg id="icon-mobile-menu-open" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          <svg id="icon-mobile-menu-close" class="w-6 h-6 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Collapsible Mobile Menu Drawer -->
+    <nav
+      id="mobile-navigation-menu"
+      class="hidden md:hidden border-t border-slate-200 bg-white/98 backdrop-blur px-4 pt-3 pb-5 space-y-2.5 shadow-xl transition-all"
+      aria-label="Mobile Navigation"
+    >
+      <div id="mobile-user-email-header" class="hidden px-3 py-1.5 text-xs font-medium text-slate-500 bg-slate-50 rounded-lg truncate"></div>
+
+      <button
+        id="mobile-btn-connect-bank"
+        type="button"
+        class="w-full min-h-[48px] px-4 py-3 rounded-xl text-base font-semibold text-white bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 transition flex items-center justify-center gap-2 shadow-xs"
+      >
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+        <span>Connect Bank (Open Banking)</span>
+      </button>
+
+      <button
+        id="mobile-btn-import-csv"
+        type="button"
+        class="w-full min-h-[48px] px-4 py-3 rounded-xl text-base font-medium text-slate-800 bg-slate-50 hover:bg-slate-100 border border-slate-200 active:bg-slate-200 transition flex items-center justify-center gap-2"
+      >
+        <svg class="w-5 h-5 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+        </svg>
+        <span>Import Bank Statement CSV</span>
+      </button>
+
+      <div class="pt-2 border-t border-slate-100 space-y-1">
+        <button
+          id="mobile-btn-manual-tx"
+          type="button"
+          class="w-full min-h-[44px] px-3.5 py-2.5 text-left text-base font-medium text-slate-700 hover:bg-slate-50 rounded-xl flex items-center gap-3 transition"
+        >
+          <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+          </svg>
+          <span>Add Manual Transaction</span>
+        </button>
+
+        <button
+          id="mobile-btn-export-csv"
+          type="button"
+          class="w-full min-h-[44px] px-3.5 py-2.5 text-left text-base font-medium text-slate-700 hover:bg-slate-50 rounded-xl flex items-center gap-3 transition"
+        >
+          <svg class="w-5 h-5 text-slate-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Export Clean Budget Report</span>
+        </button>
+
+        <button
+          id="mobile-btn-security"
+          type="button"
+          class="w-full min-h-[44px] px-3.5 py-2.5 text-left text-base font-medium text-slate-700 hover:bg-slate-50 rounded-xl flex items-center gap-3 transition"
+        >
+          <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+          <span>Security &amp; Privacy Audit</span>
+        </button>
+
+        <div class="my-1 border-t border-slate-100"></div>
+
+        <button
+          id="mobile-btn-reset-demo"
+          type="button"
+          class="w-full min-h-[44px] px-3.5 py-2.5 text-left text-base font-medium text-amber-800 hover:bg-amber-50 rounded-xl flex items-center gap-3 transition"
+        >
+          <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Reset Demo Data</span>
+        </button>
+
+        <button
+          id="mobile-btn-clear-all"
+          type="button"
+          class="w-full min-h-[44px] px-3.5 py-2.5 text-left text-base font-medium text-rose-600 hover:bg-rose-50 rounded-xl flex items-center gap-3 transition"
+        >
+          <svg class="w-5 h-5 text-rose-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+          <span>Clear All Data</span>
+        </button>
+
+        <button
+          id="mobile-btn-firebase-signout"
+          type="button"
+          class="hidden w-full min-h-[44px] px-3.5 py-2.5 text-left text-base font-semibold text-slate-700 hover:bg-slate-100 rounded-xl items-center gap-3 transition"
+        >
+          <svg class="w-5 h-5 text-slate-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+          </svg>
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Mobile Security Banner -->
+    <div class="xl:hidden flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200/80 text-sm text-emerald-800">
+      <div class="flex items-center gap-2 font-medium min-w-0">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+        <span class="truncate sm:whitespace-normal">Read-Only AIS • Zero Bank Passwords • Private Vault</span>
+      </div>
+      <button type="button" onclick="openSecurityModal()" class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center underline font-semibold text-emerald-900 shrink-0">Details</button>
+    </div>
+
+    <!-- Connected Accounts Strip -->
+    <section aria-label="Connected Bank Accounts" class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <h2 class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-500">Connected Accounts (Open Banking AIS &amp; Local)</h2>
+          <span id="accounts-count-badge" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-200/70 text-slate-700 tabular-nums">0</span>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-500">Toggle an account off to exclude all of its transactions from your budget.</p>
+      </div>
+
+      <div id="connected-accounts-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        <!-- Rendered dynamically by JS -->
+      </div>
+    </section>
+
+    <!-- 4 KPI Summary Cards -->
+    <section aria-label="Monthly Budget Summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Net Monthly Spend</span>
+          <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+            </svg>
+          </span>
+        </div>
+        <div class="mt-3">
+          <div id="kpi-net-spend" class="text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums tracking-tight">£0.00</div>
+          <p id="kpi-spend-sub" class="text-xs sm:text-sm text-slate-500 mt-1">Across 0 included expense transactions</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Safe-to-Spend</span>
+          <span id="kpi-budget-badge" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 tabular-nums">0% used</span>
+        </div>
+        <div class="mt-3">
+          <div id="kpi-safe-spend" class="text-2xl sm:text-3xl font-bold text-emerald-600 tabular-nums tracking-tight">£0.00</div>
+          <p id="kpi-budget-sub" class="text-xs sm:text-sm text-slate-500 mt-1 tabular-nums">of £0.00 total monthly budget</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Income</span>
+          <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </span>
+        </div>
+        <div class="mt-3">
+          <div id="kpi-income" class="text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums tracking-tight">£0.00</div>
+          <p id="kpi-net-cashflow" class="text-xs sm:text-sm text-emerald-700 font-medium mt-1 tabular-nums">Net cashflow: +£0.00</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-2xs flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Excluded Noise</span>
+          <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+            </svg>
+          </span>
+        </div>
+        <div class="mt-3">
+          <div id="kpi-excluded" class="text-2xl sm:text-3xl font-bold text-slate-700 tabular-nums tracking-tight">£0.00</div>
+          <p id="kpi-excluded-sub" class="text-xs sm:text-sm text-slate-500 mt-1">0 transfers &amp; reimbursables filtered</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Analytics & Category Budgets Grid -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-5 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-2xs flex flex-col">
+        <div class="flex items-start justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Where Your Money Goes</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Hover segments to inspect or click to filter ledger</p>
+          </div>
+          <button
+            id="btn-clear-chart-filter"
+            type="button"
+            class="hidden min-h-[44px] text-xs sm:text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3.5 py-2 rounded-xl transition items-center"
+          >
+            Clear filter
+          </button>
+        </div>
+
+        <div class="flex-1 flex flex-col items-center justify-center my-2">
+          <div class="relative w-52 h-52 sm:w-56 sm:h-56 flex items-center justify-center">
+            <svg id="spend-donut-svg" viewBox="0 0 200 200" class="w-full h-full -rotate-90 overflow-visible">
+              <circle cx="100" cy="100" r="70" fill="none" stroke="#f1f5f9" stroke-width="24" />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-6 pointer-events-none">
+              <span id="donut-center-label" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 truncate max-w-[120px]">Total Spend</span>
+              <span id="donut-center-value" class="text-xl font-bold text-slate-900 tabular-nums mt-0.5">£0.00</span>
+              <span id="donut-center-share" class="text-xs font-medium text-emerald-600 tabular-nums mt-0.5">100% of net</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="donut-legend" class="mt-4 pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1"></div>
+      </div>
+
+      <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-2xs flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Category Budgets</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Click any monthly target to adjust inline • Alerts at 80% &amp; 100%</p>
+          </div>
+          <button
+            id="btn-new-category"
+            type="button"
+            class="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/70 transition shadow-2xs"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>New Category</span>
+          </button>
+        </div>
+
+        <div id="category-budgets-list" class="space-y-3.5 flex-1 overflow-y-auto max-h-[420px] pr-1"></div>
+      </div>
+    </section>
+
+    <!-- Transaction Ledger Section -->
+    <section aria-label="Transaction Ledger" class="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
+      <div class="p-5 sm:p-6 border-b border-slate-200/80 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <h2 class="text-base font-bold text-slate-900">Transaction Ledger</h2>
+              <span id="ledger-count-pill" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 tabular-nums">0 items</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Categorise merchants or exclude internal transfers &amp; reimbursable expenses</p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button
+              id="btn-add-manual-inline"
+              type="button"
+              class="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200/80 transition"
+            >
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>Add Entry</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter & Search Controls -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+          <div class="lg:col-span-4 relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              id="filter-search"
+              type="text"
+              placeholder="Search merchant, note, or £ amount..."
+              class="w-full min-h-[44px] pl-9 pr-3.5 py-2.5 rounded-xl text-base sm:text-sm bg-slate-50 border border-slate-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition"
+            />
+          </div>
+
+          <div class="lg:col-span-3">
+            <select
+              id="filter-account"
+              aria-label="Filter by bank account"
+              class="w-full min-h-[44px] px-3 py-2.5 rounded-xl text-base sm:text-sm bg-slate-50 border border-slate-200 text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition"
+            >
+              <option value="all">All Bank Accounts</option>
+            </select>
+          </div>
+
+          <div class="lg:col-span-3">
+            <select
+              id="filter-category"
+              aria-label="Filter by category"
+              class="w-full min-h-[44px] px-3 py-2.5 rounded-xl text-base sm:text-sm bg-slate-50 border border-slate-200 text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition"
+            >
+              <option value="all">All Categories</option>
+            </select>
+          </div>
+
+          <div class="lg:col-span-2 flex items-center">
+            <button
+              id="btn-reset-filters"
+              type="button"
+              class="w-full min-h-[44px] px-3.5 py-2 rounded-xl text-sm sm:text-xs font-semibold text-slate-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 transition"
+            >
+              Reset Filters
+            </button>
+          </div>
+        </div>
+
+        <!-- Status Quick Pills -->
+        <div class="flex flex-wrap items-center gap-2 pt-1" id="status-pills-bar">
+          <button type="button" data-status="all" class="status-pill min-h-[44px] px-3.5 py-2 rounded-full text-sm sm:text-xs font-semibold transition inline-flex items-center justify-center">
+            All Transactions
+          </button>
+          <button type="button" data-status="included" class="status-pill min-h-[44px] px-3.5 py-2 rounded-full text-sm sm:text-xs font-semibold transition inline-flex items-center justify-center">
+            Included in Budget
+          </button>
+          <button type="button" data-status="excluded" class="status-pill min-h-[44px] px-3.5 py-2 rounded-full text-sm sm:text-xs font-semibold transition inline-flex items-center justify-center">
+            Excluded
+          </button>
+          <button type="button" data-status="review" class="status-pill min-h-[44px] px-3.5 py-2 rounded-full text-sm sm:text-xs font-semibold transition flex items-center justify-center gap-1.5">
+            <span>Needs Review</span>
+            <span id="review-count-badge" class="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-100 text-amber-800 tabular-nums">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bulk Actions Bar -->
+      <div id="bulk-actions-bar" class="hidden bg-emerald-900 text-white px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span id="bulk-selected-count" class="text-sm font-semibold tabular-nums">0 selected</span>
+          <button id="btn-bulk-clear" type="button" class="min-h-[44px] min-w-[44px] inline-flex items-center text-sm text-emerald-200 hover:text-white underline">Clear</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1.5 flex-wrap sm:flex-nowrap">
+            <select id="bulk-exclude-reason" aria-label="Bulk exclusion reason" class="min-h-[44px] px-3 py-2 rounded-xl text-sm bg-emerald-800 text-white border border-emerald-700 focus:outline-none">
+              <option value="Internal Transfer">Reason: Internal Transfer</option>
+              <option value="Reimbursable">Reason: Reimbursable</option>
+              <option value="One-off">Reason: One-off</option>
+              <option value="Duplicate">Reason: Duplicate</option>
+            </select>
+            <button id="btn-bulk-exclude" type="button" class="min-h-[44px] px-3.5 py-2 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+              Exclude Selected
+            </button>
+          </div>
+
+          <button id="btn-bulk-include" type="button" class="min-h-[44px] px-3.5 py-2 rounded-xl text-sm font-semibold bg-emerald-700 hover:bg-emerald-600 text-white border border-emerald-600 transition">
+            Include Selected
+          </button>
+
+          <select id="bulk-category-select" aria-label="Bulk set category" class="min-h-[44px] px-3 py-2 rounded-xl text-sm bg-white text-slate-900 font-medium focus:outline-none">
+            <option value="">Set Category...</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Desktop Table (>= 640px) -->
+      <div class="hidden sm:block overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200/80 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <th class="py-3 pl-5 pr-2 w-10">
+                <label class="w-11 h-11 -m-3 flex items-center justify-center cursor-pointer">
+                  <input id="select-all-tx" type="checkbox" aria-label="Select all visible transactions" class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+                </label>
+              </th>
+              <th class="py-3 px-3">Date &amp; Account</th>
+              <th class="py-3 px-3">Merchant &amp; Note</th>
+              <th class="py-3 px-3">Category</th>
+              <th class="py-3 px-3 text-right">Amount</th>
+              <th class="py-3 pl-3 pr-5 text-right">Budget Status</th>
+            </tr>
+          </thead>
+          <tbody id="transactions-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+        </table>
+      </div>
+
+      <!-- Mobile Stacked Cards (< 640px) -->
+      <div class="sm:hidden px-3 pt-3 pb-4">
+        <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+          <label class="min-h-[44px] flex items-center gap-2.5 text-sm font-medium text-slate-700 cursor-pointer select-none">
+            <input id="select-all-tx-mobile" type="checkbox" aria-label="Select all visible transactions" class="w-5 h-5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+            <span>Select all visible</span>
+          </label>
+        </div>
+        <div id="transactions-mobile-list" class="space-y-3 pt-3"></div>
+      </div>
+
+      <!-- Empty State -->
+      <div id="ledger-empty-state" class="hidden py-14 px-4 text-center">
+        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+        </div>
+        <h3 class="text-sm font-semibold text-slate-900">No matching transactions</h3>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1 max-w-sm mx-auto">Try clearing your active search or status filters, or import a bank statement CSV.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast / Smart Rule Notification Banner -->
+  <div id="toast-container" class="fixed bottom-5 right-5 left-5 sm:left-auto z-50 flex flex-col gap-2 max-w-md pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: SIMULATED OPEN BANKING OAUTH2 / SCA CONNECT BANK FLOW        -->
+  <!-- ===================================================================== -->
+  <div id="modal-connect-bank" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-modal max-h-[92vh] flex flex-col my-auto">
+      <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z" />
+            </svg>
+          </span>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Connect Bank via Open Banking</h3>
+            <p class="text-xs text-slate-500">UK FCA / PSD2 Read-Only Account Information Service (AIS)</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeModal('modal-connect-bank')" aria-label="Close dialog" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="px-4 sm:px-6 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between text-xs sm:text-sm font-medium shrink-0">
+        <span id="ob-step-1-pill" class="text-emerald-700 font-semibold"><span class="sm:hidden">1. Scopes</span><span class="hidden sm:inline">1. Select Bank &amp; Scopes</span></span>
+        <span class="text-slate-300">→</span>
+        <span id="ob-step-2-pill" class="text-slate-400"><span class="sm:hidden">2. SCA</span><span class="hidden sm:inline">2. Bank SCA Approval</span></span>
+        <span class="text-slate-300">→</span>
+        <span id="ob-step-3-pill" class="text-slate-400"><span class="sm:hidden">3. Sync</span><span class="hidden sm:inline">3. Instant Sync</span></span>
+      </div>
+
+      <div id="ob-step-1" class="p-4 sm:p-6 space-y-5 overflow-y-auto">
+        <div>
+          <label class="block text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-500 mb-2.5">Choose your financial institution</label>
+          <div id="bank-selector-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+        </div>
+
+        <div class="rounded-xl bg-slate-50 border border-slate-200/90 p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs sm:text-sm font-bold text-slate-800">Requested OAuth2 Token Scopes</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">90-Day Consent</span>
+          </div>
+          <ul class="space-y-2 text-xs sm:text-sm text-slate-600">
+            <li class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              <span><code class="font-mono text-xs bg-white px-1.5 py-0.5 rounded border border-slate-200">accounts:read</code> View account name &amp; masked number</span>
+            </li>
+            <li class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              <span><code class="font-mono text-xs bg-white px-1.5 py-0.5 rounded border border-slate-200">transactions:read</code> Read settled &amp; pending transactions</span>
+            </li>
+            <li class="flex items-center gap-2 text-slate-500">
+              <svg class="w-4 h-4 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+              </svg>
+              <span><code class="font-mono text-xs bg-rose-50 text-rose-700 px-1.5 py-0.5 rounded border border-rose-200">payments:write</code> Explicitly blocked (Cannot move funds)</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-1">
+          <button type="button" onclick="closeModal('modal-connect-bank')" class="min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
+          <button id="btn-ob-to-step-2" type="button" class="min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition">
+            Continue to Bank Handshake →
+          </button>
+        </div>
+      </div>
+
+      <div id="ob-step-2" class="hidden p-4 sm:p-6 space-y-5 text-center overflow-y-auto">
+        <div id="ob-sca-bank-badge" class="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center text-white font-bold text-xl shadow-md">M</div>
+        <div class="space-y-1.5">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+            Zero-Password OAuth2 PKCE Handshake
+          </span>
+          <h4 id="ob-sca-title" class="text-lg font-bold text-slate-900">Approve in your Monzo App</h4>
+          <p class="text-sm text-slate-500 max-w-sm mx-auto leading-relaxed">
+            VaultLedger <strong>never sees or stores</strong> your banking password or PIN. Confirm Strong Customer Authentication (SCA) below to issue a read-only token.
+          </p>
+        </div>
+
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 text-left text-xs sm:text-sm space-y-1 font-mono text-slate-600">
+          <div class="flex justify-between"><span>Client:</span><span class="text-slate-900 font-semibold">VaultLedger AIS</span></div>
+          <div class="flex justify-between"><span>Provider:</span><span id="ob-sca-provider" class="text-slate-900 font-semibold">Monzo Bank Ltd</span></div>
+          <div class="flex justify-between"><span>Permissions:</span><span class="text-emerald-700 font-semibold">READ_ONLY (AIS)</span></div>
+        </div>
+
+        <div class="flex items-center justify-between gap-3 pt-2">
+          <button id="btn-ob-back-1" type="button" class="min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">← Back</button>
+          <button id="btn-ob-approve-sca" type="button" class="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span id="ob-approve-btn-text">Simulate Biometric SCA Approval</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="ob-step-3" class="hidden p-4 sm:p-6 space-y-5 text-center overflow-y-auto">
+        <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+          <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+        <div>
+          <h4 id="ob-sync-title" class="text-lg font-bold text-slate-900">Account Linked &amp; Synced!</h4>
+          <p id="ob-sync-summary" class="text-sm text-slate-600 mt-1">Read-only token active for 90 days. Synced 5 transactions.</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-connect-bank')" class="w-full min-h-[44px] py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 transition flex items-center justify-center">
+          Done &amp; View Dashboard
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: ZERO-SERVER REAL BANK CSV STATEMENT UPLOADER                 -->
+  <!-- ===================================================================== -->
+  <div id="modal-csv-import" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden animate-modal max-h-[92vh] flex flex-col my-auto">
+      <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Zero-Server Bank CSV Statement Import</h3>
+          <p class="text-xs sm:text-sm text-slate-500">Parsed 100% in your browser via FileReader before syncing to your vault</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-csv-import')" aria-label="Close dialog" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-6 overflow-y-auto space-y-5">
+        <div
+          id="csv-dropzone"
+          class="border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-2xl p-6 text-center bg-slate-50/70 transition cursor-pointer"
+        >
+          <input id="csv-file-input" type="file" accept=".csv,text/csv" class="hidden" />
+          <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 text-emerald-600 flex items-center justify-center mx-auto mb-2.5 shadow-2xs">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          </div>
+          <p class="text-sm sm:text-base font-semibold text-slate-800">Click to select a bank statement <code class="text-emerald-700">.csv</code> or drag &amp; drop here</p>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">Supports Monzo, Starling, Barclays, HSBC, Chase, Revolut &amp; Amex CSV exports</p>
+          <button id="btn-load-sample-csv" type="button" class="mt-3 min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">
+            Load Sample Bank Statement CSV
+          </button>
+        </div>
+
+        <div id="csv-mapper-section" class="hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="csv-file-badge" class="text-xs sm:text-sm font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">statement.csv (0 rows)</span>
+            <label class="min-h-[44px] flex items-center gap-2 text-xs sm:text-sm text-slate-600 cursor-pointer select-none">
+              <input id="csv-invert-signs" type="checkbox" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+              <span>Invert signs (if expenses are positive numbers)</span>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Target Account</label>
+              <select id="csv-target-account" class="w-full min-h-[44px] px-2.5 py-2 rounded-xl text-sm sm:text-xs bg-white border border-slate-200"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Date Column</label>
+              <select id="csv-col-date" class="w-full min-h-[44px] px-2.5 py-2 rounded-xl text-sm sm:text-xs bg-white border border-slate-200"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Merchant / Description</label>
+              <select id="csv-col-merchant" class="w-full min-h-[44px] px-2.5 py-2 rounded-xl text-sm sm:text-xs bg-white border border-slate-200"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Amount Column</label>
+              <select id="csv-col-amount" class="w-full min-h-[44px] px-2.5 py-2 rounded-xl text-sm sm:text-xs bg-white border border-slate-200"></select>
+            </div>
+          </div>
+
+          <div>
+            <h4 class="text-xs sm:text-sm font-semibold text-slate-700 mb-2">Preview &amp; Auto-Categorisation (First 5 rows)</h4>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left text-xs sm:text-sm">
+                <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                  <tr>
+                    <th class="py-2.5 px-3">Date</th>
+                    <th class="py-2.5 px-3">Merchant</th>
+                    <th class="py-2.5 px-3">Auto-Category</th>
+                    <th class="py-2.5 px-3 text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody id="csv-preview-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 sm:px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5 shrink-0">
+        <button type="button" onclick="closeModal('modal-csv-import')" class="min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-200/70">Cancel</button>
+        <button id="btn-confirm-csv-import" type="button" disabled class="min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed transition">
+          Import Transactions
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: ADD MANUAL TRANSACTION                                       -->
+  <!-- ===================================================================== -->
+  <div id="modal-manual-tx" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <form id="form-manual-tx" class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-modal max-h-[92vh] flex flex-col my-auto">
+      <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+        <h3 class="text-base font-bold text-slate-900">Add Transaction</h3>
+        <button type="button" onclick="closeModal('modal-manual-tx')" aria-label="Close dialog" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-6 space-y-4 overflow-y-auto">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Type</label>
+            <select id="manual-tx-type" class="w-full min-h-[44px] px-3 py-2.5 rounded-xl text-base sm:text-sm border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-500">
+              <option value="expense">Expense (-)</option>
+              <option value="income">Income (+)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Amount (£)</label>
+            <input id="manual-tx-amount" type="number" step="0.01" min="0.01" required placeholder="24.50" class="w-full min-h-[44px] px-3 py-2.5 rounded-xl text-base sm:text-sm border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-500 tabular-nums" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Merchant / Payee</label>
+          <input id="manual-tx-merchant" type="text" required placeholder="e.g., Waitrose, TfL, Client Refund" class="w-full min-h-[44px] px-3 py-2.5 rounded-xl text-base sm:text-sm border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Date</label>
+            <input id="manual-tx-date" type="date" required value="2026-11-28" class="w-full min-h-[44px] px-3 py-2.5 rounded-xl text-base sm:text-sm border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Account</label>
+            <select id="manual-tx-account" class="w-full min-h-[44px] px-3 py-2.5 rounded-xl text-base sm:text-sm border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-500"></select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Category</label>
+          <select id="manual-tx-category" class="w-full min-h-[44px] px-3 py-2.5 rounded-xl text-base sm:text-sm border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-500"></select>
+        </div>
+
+        <div>
+          <label class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Note (Optional)</label>
+          <input id="manual-tx-note" type="text" placeholder="Add context or receipt reference..." class="w-full min-h-[44px] px-3 py-2.5 rounded-xl text-base sm:text-sm border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <label class="min-h-[44px] flex items-center gap-2.5 pt-1 cursor-pointer select-none">
+          <input id="manual-tx-excluded" type="checkbox" class="w-5 h-5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+          <span class="text-xs sm:text-sm font-medium text-slate-700">Exclude immediately from budget calculations</span>
+        </label>
+      </div>
+
+      <div class="px-5 sm:px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2.5 shrink-0">
+        <button type="button" onclick="closeModal('modal-manual-tx')" class="min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-200/70">Cancel</button>
+        <button type="submit" class="min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition">Save Transaction</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: NEW CATEGORY CREATOR                                         -->
+  <!-- ===================================================================== -->
+  <div id="modal-new-category" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <form id="form-new-category" class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden animate-modal max-h-[92vh] flex flex-col my-auto">
+      <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+        <h3 class="text-base font-bold text-slate-900">Create Budget Category</h3>
+        <button type="button" onclick="closeModal('modal-new-category')" aria-label="Close dialog" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-6 space-y-4 overflow-y-auto">
+        <div>
+          <label class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Category Name</label>
+          <input id="new-cat-name" type="text" required placeholder="e.g., Travel & Holidays, Pets, Gifts" class="w-full min-h-[44px] px-3 py-2.5 rounded-xl text-base sm:text-sm border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Monthly Target (£)</label>
+          <input id="new-cat-budget" type="number" step="1" min="1" required placeholder="150" class="w-full min-h-[44px] px-3 py-2.5 rounded-xl text-base sm:text-sm border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-emerald-500 tabular-nums" />
+        </div>
+        <div>
+          <label class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1.5">Accent Color</label>
+          <div id="new-cat-colors" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+
+      <div class="px-5 sm:px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2 shrink-0">
+        <button type="button" onclick="closeModal('modal-new-category')" class="min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-200/70">Cancel</button>
+        <button type="submit" class="min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition">Create Category</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 5: SECURITY ARCHITECTURE EXPLAINER                              -->
+  <!-- ===================================================================== -->
+  <div id="modal-security" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-modal max-h-[92vh] flex flex-col my-auto">
+      <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+          </span>
+          <h3 class="text-base font-bold text-slate-900">VaultLedger Zero-Trust Security Model</h3>
+        </div>
+        <button type="button" onclick="closeModal('modal-security')" aria-label="Close dialog" class="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-4 sm:p-6 space-y-4 text-xs sm:text-sm text-slate-600 leading-relaxed overflow-y-auto">
+        <div class="p-3.5 rounded-xl bg-emerald-50/80 border border-emerald-200/80 text-emerald-950">
+          <div class="font-bold text-sm sm:text-base mb-1">1. Strictly Read-Only Open Banking (AIS)</div>
+          <p>VaultLedger uses OAuth2 PKCE tokens scoped exclusively to Account Information Services (<code class="font-mono text-xs">accounts:read</code>, <code class="font-mono text-xs">transactions:read</code>). Payment Initiation (<code class="font-mono text-xs">PIS</code>) is architecturally absent—funds can never be moved, and tokens auto-expire after 90 days or via instant one-click revocation.</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div class="font-bold text-sm sm:text-base text-slate-900 mb-1">2. Zero Bank Credential Storage</div>
+          <p>You never type bank usernames, passwords, or memorable words into VaultLedger. Strong Customer Authentication (SCA) happens directly inside your bank's official biometric app.</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+          <div class="font-bold text-sm sm:text-base text-slate-900 mb-1">3. UID-Locked Cloud Firestore Sync</div>
+          <p>Your ledger syncs across Windows, iPad, and iPhone through your personal Firebase project, protected by server-side security rules (<code class="font-mono text-xs">request.auth.uid == userId</code>) so only your authenticated login can read or write your records.</p>
+        </div>
+      </div>
+      <div class="px-5 sm:px-6 py-4 bg-slate-50 border-t border-slate-100 flex justify-end shrink-0">
+        <button type="button" onclick="closeModal('modal-security')" class="min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 transition">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 6: CUSTOM CONFIRMATION DIALOG                                   -->
+  <!-- ===================================================================== -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden animate-modal my-auto">
+      <div class="p-6 space-y-3">
+        <h3 id="confirm-title" class="text-base font-bold text-slate-900">Are you sure?</h3>
+        <p id="confirm-message" class="text-xs sm:text-sm text-slate-600 leading-relaxed">This action cannot be undone.</p>
+      </div>
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+        <button type="button" onclick="closeModal('modal-confirm')" class="min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-200/70">Cancel</button>
+        <button id="confirm-ok-btn" type="button" class="min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- CORE APPLICATION LOGIC                                                -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'vaultledger_state_v1';
+
+      const BANK_PROVIDERS = [
+        {
+          id: 'monzo',
+          name: 'Monzo',
+          fullName: 'Monzo Bank Ltd',
+          accountName: 'Monzo Current',
+          color: '#FF4D5E',
+          initials: 'M',
+          defaultBalance: 1940.50,
+          sampleTx: [
+            { merchant: 'Co-op Food', amount: -28.45, categoryId: 'cat_groceries', note: 'Weekly top-up' },
+            { merchant: 'Leon Restaurants', amount: -12.80, categoryId: 'cat_dining', note: 'Lunch' },
+            { merchant: 'TfL Underground', amount: -9.60, categoryId: 'cat_transport', note: '' },
+            { merchant: 'Apple Services', amount: -8.99, categoryId: 'cat_subscriptions', note: 'iCloud+ 2TB' },
+            { merchant: 'Transfer to Vault Saver', amount: -250.00, categoryId: 'cat_bills', note: 'Internal pot sweep', excluded: true, exclusionReason: 'Internal Transfer' }
+          ]
+        },
+        {
+          id: 'barclays',
+          name: 'Barclays',
+          fullName: 'Barclays Bank UK PLC',
+          accountName: 'Barclays Blue Rewards',
+          color: '#00AEEF',
+          initials: 'B',
+          defaultBalance: 4120.00,
+          sampleTx: [
+            { merchant: 'Waitrose & Partners', amount: -67.30, categoryId: 'cat_groceries', note: '' },
+            { merchant: 'Thames Water', amount: -41.50, categoryId: 'cat_bills', note: 'Direct Debit' },
+            { merchant: 'Caffè Nero', amount: -4.25, categoryId: 'cat_dining', note: '' },
+            { merchant: 'John Lewis', amount: -89.00, categoryId: 'cat_shopping', note: 'Homeware' }
+          ]
+        },
+        {
+          id: 'starling',
+          name: 'Starling',
+          fullName: 'Starling Bank Ltd',
+          accountName: 'Starling Personal',
+          color: '#6935D3',
+          initials: 'S',
+          defaultBalance: 2315.80,
+          sampleTx: [
+            { merchant: 'Aldi Stores', amount: -53.20, categoryId: 'cat_groceries', note: '' },
+            { merchant: 'LNER Trains', amount: -76.50, categoryId: 'cat_transport', note: 'Weekend trip' },
+            { merchant: 'Wagamama', amount: -34.90, categoryId: 'cat_dining', note: '' },
+            { merchant: 'Holland & Barrett', amount: -21.40, categoryId: 'cat_health', note: '' }
+          ]
+        },
+        {
+          id: 'hsbc',
+          name: 'HSBC',
+          fullName: 'HSBC UK Bank plc',
+          accountName: 'HSBC Advance',
+          color: '#DB0011',
+          initials: 'H',
+          defaultBalance: 5490.15,
+          sampleTx: [
+            { merchant: 'M&S Simply Food', amount: -38.90, categoryId: 'cat_groceries', note: '' },
+            { merchant: 'Virgin Media', amount: -44.00, categoryId: 'cat_bills', note: 'Fibre broadband' },
+            { merchant: 'Vue Cinemas', amount: -26.00, categoryId: 'cat_entertainment', note: '' },
+            { merchant: 'Refund - Zara UK', amount: 65.00, categoryId: 'cat_shopping', note: 'Returned jacket', excluded: true, exclusionReason: 'One-off' }
+          ]
+        },
+        {
+          id: 'lloyds',
+          name: 'Lloyds',
+          fullName: 'Lloyds Bank plc',
+          accountName: 'Club Lloyds',
+          color: '#006A4D',
+          initials: 'L',
+          defaultBalance: 3180.40,
+          sampleTx: [
+            { merchant: 'Morrisons', amount: -61.15, categoryId: 'cat_groceries', note: '' },
+            { merchant: 'Shell Service Station', amount: -52.00, categoryId: 'cat_transport', note: 'Fuel' },
+            { merchant: 'Costa Coffee', amount: -6.80, categoryId: 'cat_dining', note: '' }
+          ]
+        },
+        {
+          id: 'revolut',
+          name: 'Revolut',
+          fullName: 'Revolut Ltd',
+          accountName: 'Revolut Metal',
+          color: '#191C1F',
+          initials: 'R',
+          defaultBalance: 980.25,
+          sampleTx: [
+            { merchant: 'Uber Eats', amount: -27.40, categoryId: 'cat_dining', note: '' },
+            { merchant: 'Deliveroo Plus', amount: -7.99, categoryId: 'cat_subscriptions', note: '' },
+            { merchant: 'Uniqlo UK', amount: -59.90, categoryId: 'cat_shopping', note: '' },
+            { merchant: 'FX Top-Up from Monzo', amount: 300.00, categoryId: 'cat_income', note: 'Self transfer', excluded: true, exclusionReason: 'Internal Transfer' }
+          ]
+        },
+        {
+          id: 'chase',
+          name: 'Chase',
+          fullName: 'Chase UK (J.P. Morgan)',
+          accountName: 'Chase Cashback',
+          color: '#117ACA',
+          initials: 'C',
+          defaultBalance: 1640.00,
+          sampleTx: [
+            { merchant: 'Lidl GB', amount: -47.85, categoryId: 'cat_groceries', note: '1% cashback' },
+            { merchant: 'Pizza Pilgrims', amount: -36.50, categoryId: 'cat_dining', note: '' },
+            { merchant: 'Waterstones', amount: -18.99, categoryId: 'cat_entertainment', note: 'Books' }
+          ]
+        },
+        {
+          id: 'amex',
+          name: 'Amex',
+          fullName: 'American Express UK',
+          accountName: 'Amex Preferred Rewards',
+          color: '#006FCF',
+          initials: 'AX',
+          defaultBalance: -412.60,
+          sampleTx: [
+            { merchant: 'Ocado Retail', amount: -94.20, categoryId: 'cat_groceries', note: '' },
+            { merchant: 'Nespresso UK', amount: -42.00, categoryId: 'cat_dining', note: 'Coffee pods' },
+            { merchant: 'Client Lunch - Hawksmoor', amount: -148.00, categoryId: 'cat_dining', note: 'Expensed to company', excluded: true, exclusionReason: 'Reimbursable' }
+          ]
+        }
+      ];
+
+      const CATEGORY_COLOR_PALETTE = [
+        '#059669', '#0284c7', '#7c3aed', '#db2777', '#d97706',
+        '#dc2626', '#0d9488', '#4f46e5', '#ea580c', '#475569'
+      ];
+
+      const EXCLUSION_REASONS = [
+        'Internal Transfer',
+        'Reimbursable',
+        'One-off',
+        'Duplicate'
+      ];
+
+      function getDefaultState() {
+        return {
+          accounts: [
+            {
+              id: 'acc_monzo',
+              providerId: 'monzo',
+              institution: 'Monzo',
+              name: 'Monzo Current',
+              mask: '7391',
+              balance: 2845.60,
+              color: '#FF4D5E',
+              initials: 'M',
+              daysRemaining: 86,
+              includedInBudget: true,
+              source: 'Open Banking AIS'
+            },
+            {
+              id: 'acc_barclays',
+              providerId: 'barclays',
+              institution: 'Barclays',
+              name: 'Barclays Everyday Saver',
+              mask: '1904',
+              balance: 6420.00,
+              color: '#00AEEF',
+              initials: 'B',
+              daysRemaining: 74,
+              includedInBudget: true,
+              source: 'Open Banking AIS'
+            },
+            {
+              id: 'acc_chase',
+              providerId: 'chase',
+              institution: 'Chase',
+              name: 'Chase UK Rewards',
+              mask: '5518',
+              balance: 1184.35,
+              color: '#117ACA',
+              initials: 'C',
+              daysRemaining: 89,
+              includedInBudget: true,
+              source: 'Open Banking AIS'
+            }
+          ],
+          categories: [
+            { id: 'cat_bills', name: 'Rent & Bills', budget: 1350, color: '#0284c7', isIncomeOnly: false },
+            { id: 'cat_groceries', name: 'Groceries', budget: 450, color: '#059669', isIncomeOnly: false },
+            { id: 'cat_dining', name: 'Dining & Coffee', budget: 220, color: '#d97706', isIncomeOnly: false },
+            { id: 'cat_transport', name: 'Transport', budget: 180, color: '#7c3aed', isIncomeOnly: false },
+            { id: 'cat_shopping', name: 'Shopping', budget: 250, color: '#db2777', isIncomeOnly: false },
+            { id: 'cat_entertainment', name: 'Entertainment', budget: 120, color: '#ea580c', isIncomeOnly: false },
+            { id: 'cat_subscriptions', name: 'Subscriptions', budget: 65, color: '#0d9488', isIncomeOnly: false },
+            { id: 'cat_health', name: 'Health', budget: 90, color: '#4f46e5', isIncomeOnly: false },
+            { id: 'cat_income', name: 'Income & Payroll', budget: 0, color: '#10b981', isIncomeOnly: true }
+          ],
+          transactions: [
+            {
+              id: 'tx_101',
+              date: '2026-11-27',
+              accountId: 'acc_chase',
+              merchant: 'Sainsbury\'s',
+              amount: -84.65,
+              type: 'expense',
+              categoryId: 'cat_groceries',
+              note: 'Weekly shop',
+              excluded: false,
+              exclusionReason: '',
+              needsReview: false
+            },
+            {
+              id: 'tx_102',
+              date: '2026-11-27',
+              accountId: 'acc_monzo',
+              merchant: 'Pret A Manger',
+              amount: -7.45,
+              type: 'expense',
+              categoryId: 'cat_dining',
+              note: 'Flat white & croissant',
+              excluded: false,
+              exclusionReason: '',
+              needsReview: false
+            },
+            {
+              id: 'tx_103',
+              date: '2026-11-26',
+              accountId: 'acc_chase',
+              merchant: 'Uber Business - Airport',
+              amount: -46.00,
+              type: 'expense',
+              categoryId: 'cat_transport',
+              note: 'Client trip — exclude if expensed?',
+              excluded: false,
+              exclusionReason: '',
+              needsReview: true
+            },
+            {
+              id: 'tx_104',
+              date: '2026-11-25',
+              accountId: 'acc_monzo',
+              merchant: 'Acme Tech Ltd - Payroll',
+              amount: 3650.00,
+              type: 'income',
+              categoryId: 'cat_income',
+              note: 'November Net Salary',
+              excluded: false,
+              exclusionReason: '',
+              needsReview: false
+            },
+            {
+              id: 'tx_105',
+              date: '2026-11-25',
+              accountId: 'acc_monzo',
+              merchant: 'Transfer to Barclays Saver',
+              amount: -500.00,
+              type: 'expense',
+              categoryId: 'cat_bills',
+              note: 'Monthly automated savings sweep',
+              excluded: true,
+              exclusionReason: 'Internal Transfer',
+              needsReview: false
+            },
+            {
+              id: 'tx_106',
+              date: '2026-11-25',
+              accountId: 'acc_barclays',
+              merchant: 'Transfer from Monzo Current',
+              amount: 500.00,
+              type: 'income',
+              categoryId: 'cat_income',
+              note: 'Matching internal transfer',
+              excluded: true,
+              exclusionReason: 'Internal Transfer',
+              needsReview: false
+            },
+            {
+              id: 'tx_107',
+              date: '2026-11-23',
+              accountId: 'acc_chase',
+              merchant: 'Dishoom',
+              amount: -68.50,
+              type: 'expense',
+              categoryId: 'cat_dining',
+              note: 'Dinner with Sam',
+              excluded: false,
+              exclusionReason: '',
+              needsReview: false
+            },
+            {
+              id: 'tx_108',
+              date: '2026-11-22',
+              accountId: 'acc_chase',
+              merchant: 'British Airways - Client Summit',
+              amount: -289.00,
+              type: 'expense',
+              categoryId: 'cat_transport',
+              note: 'Expense claim #402 submitted',
+              excluded: true,
+              exclusionReason: 'Reimbursable',
+              needsReview: false
+            },
+            {
+              id: 'tx_109',
+              date: '2026-11-21',
+              accountId: 'acc_chase',
+              merchant: 'Amazon UK',
+              amount: -39.99,
+              type: 'expense',
+              categoryId: 'cat_shopping',
+              note: 'USB-C hub & desk lamp',
+              excluded: false,
+              exclusionReason: '',
+              needsReview: true
+            },
+            {
+              id: 'tx_110',
+              date: '2026-11-20',
+              accountId: 'acc_chase',
+              merchant: 'Marks & Spencer Food',
+              amount: -42.30,
+              type: 'expense',
+              categoryId: 'cat_groceries',
+              note: '',
+              excluded: false,
+              exclusionReason: '',
+              needsReview: false
+            },
+            {
+              id: 'tx_111',
+              date: '2026-11-18',
+              accountId: 'acc_chase',
+              merchant: 'Trainline',
+              amount: -54.80,
+              type: 'expense',
+              categoryId: 'cat_transport',
+              note: 'London King\'s Cross return',
+              excluded: false,
+              exclusionReason: '',
+              needsReview: false
+            },
+            {
+              id: 'tx_112',
+              date: '2026-11-16',
+              accountId: 'acc_chase',
+              merchant: 'ASOS',
+              amount: -112.00,
+              type: 'expense',
+              categoryId: 'cat_shopping',
+              note: 'Winter knitwear',
+              excluded: false,
+              exclusionReason: '',
+              needsReview: false
+            },
+            {
+              id: 'tx_113',
+              date: '2026-11-15',
+              accountId: 'acc_monzo',
+              merchant: 'Octopus Energy',
+              amount: -118.40,
+              type: 'expense',
+              categoryId: 'cat_bills',
+              note: 'Gas & Electricity DD',
+              excluded: false,
+              exclusionReason: '',
+              needsReview: false
+            },
+            {
+              id: 'tx_114',
+              date: '2026-11-14',
+              accountId: 'acc_chase',
+              merchant: 'Everyman Cinema',
+              amount: -32.00,
+              type: 'expense',
+              categoryId: 'cat_entertainment',
+              note: '2 tickets',
+              excluded: false,
+              exclusionReason: '',
+              needsReview: false
+            },
+            {
+              id: 'tx_115',
+              date: '2026-11-12',
+              accountId: 'acc_monzo',
+              merchant: 'PureGym',
+              amount: -34.99,
+              type: 'expense',
+              categoryId: 'cat_health',
+              note: 'Monthly membership',
+              excluded: false,
+              exclusionReason: '',
+              needsReview: false
+            },
+            {
+              id: 'tx_116',
+              date: '2026-11-10',
+              accountId: 'acc_monzo',
+              merchant: 'Spotify UK',
+              amount: -11.99,
+              type: 'expense',
+              categoryId: 'cat_subscriptions',
+              note: '',
+              excluded: false,
+              exclusionReason: '',
+              needsReview: false
+            },
+            {
+              id: 'tx_117',
+              date: '2026-11-08',
+              accountId: 'acc_monzo',
+              merchant: 'Netflix',
+              amount: -17.99,
+              type: 'expense',
+              categoryId: 'cat_subscriptions',
+              note: '',
+              excluded: false,
+              exclusionReason: '',
+              needsReview: false
+            },
+            {
+              id: 'tx_118',
+              date: '2026-11-06',
+              accountId: 'acc_monzo',
+              merchant: 'Sainsbury\'s',
+              amount: -63.10,
+              type: 'expense',
+              categoryId: 'cat_groceries',
+              note: '',
+              excluded: false,
+              exclusionReason: '',
+              needsReview: false
+            },
+            {
+              id: 'tx_119',
+              date: '2026-11-04',
+              accountId: 'acc_monzo',
+              merchant: 'Gail\'s Bakery',
+              amount: -11.20,
+              type: 'expense',
+              categoryId: 'cat_dining',
+              note: '',
+              excluded: false,
+              exclusionReason: '',
+              needsReview: false
+            },
+            {
+              id: 'tx_120',
+              date: '2026-11-03',
+              accountId: 'acc_chase',
+              merchant: 'Boots Pharmacy',
+              amount: -16.50,
+              type: 'expense',
+              categoryId: 'cat_health',
+              note: '',
+              excluded: false,
+              exclusionReason: '',
+              needsReview: false
+            },
+            {
+              id: 'tx_121',
+              date: '2026-11-02',
+              accountId: 'acc_monzo',
+              merchant: 'TfL Travel Charge',
+              amount: -18.40,
+              type: 'expense',
+              categoryId: 'cat_transport',
+              note: '',
+              excluded: false,
+              exclusionReason: '',
+              needsReview: false
+            },
+            {
+              id: 'tx_122',
+              date: '2026-11-01',
+              accountId: 'acc_monzo',
+              merchant: 'Oakwood Lettings',
+              amount: -1150.00,
+              type: 'expense',
+              categoryId: 'cat_bills',
+              note: 'Monthly Apartment Rent',
+              excluded: false,
+              exclusionReason: '',
+              needsReview: false
+            }
+          ],
+          merchantRules: {
+            "sainsbury's": 'cat_groceries',
+            "pret a manger": 'cat_dining',
+            "octopus energy": 'cat_bills',
+            "spotify uk": 'cat_subscriptions',
+            "netflix": 'cat_subscriptions',
+            "puregym": 'cat_health'
+          }
+        };
+      }
+
+      let state = loadState();
+      let isApplyingRemoteSnapshot = false;
+      let uiState = {
+        filters: {
+          search: '',
+          accountId: 'all',
+          categoryId: 'all',
+          status: 'all'
+        },
+        selectedTxIds: new Set(),
+        selectedBankProviderId: 'starling',
+        selectedNewCatColor: CATEGORY_COLOR_PALETTE[0],
+        hoveredCategoryId: null,
+        csvParsed: null
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.accounts) && Array.isArray(parsed.categories) && Array.isArray(parsed.transactions)) {
+              return parsed;
+            }
+          }
+        } catch (err) {
+          console.error('Failed to read localStorage:', err);
+        }
+        return getDefaultState();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error('Failed to persist state locally:', err);
+        }
+
+        // Push to Firebase Cloud Firestore if authenticated and not applying a remote update
+        if (!isApplyingRemoteSnapshot && window.VaultCloudSync && typeof window.VaultCloudSync.pushState === 'function') {
+          window.VaultCloudSync.pushState(state);
+        }
+      }
+
+      // Expose controlled bridge for Firebase Firestore real-time listener
+      window.VaultAppBridge = {
+        getState: function () {
+          return state;
+        },
+        applyRemoteState: function (remoteData) {
+          if (!remoteData || !Array.isArray(remoteData.accounts) || !Array.isArray(remoteData.categories) || !Array.isArray(remoteData.transactions)) {
+            return;
+          }
+          const incomingNormalized = {
+            accounts: remoteData.accounts,
+            categories: remoteData.categories,
+            transactions: remoteData.transactions,
+            merchantRules: remoteData.merchantRules || {}
+          };
+          if (JSON.stringify(incomingNormalized) === JSON.stringify(state)) {
+            return;
+          }
+          isApplyingRemoteSnapshot = true;
+          state = incomingNormalized;
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          } catch (e) {}
+          renderAll();
+          isApplyingRemoteSnapshot = false;
+        },
+        showToast: function (msg, variant) {
+          showToast(msg, variant);
+        }
+      };
+
+      const gbpFormatter = new Intl.NumberFormat('en-GB', {
+        style: 'currency',
+        currency: 'GBP',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+
+      function formatGBP(num) {
+        return gbpFormatter.format(num || 0);
+      }
+
+      function formatShortDate(isoDate) {
+        if (!isoDate) return '—';
+        const parts = isoDate.split('-');
+        if (parts.length !== 3) return isoDate;
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const day = parseInt(parts[2], 10);
+        const monthIdx = parseInt(parts[1], 10) - 1;
+        return `${day} ${months[monthIdx] || parts[1]}`;
+      }
+
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function normalizeMerchant(name) {
+        return String(name || '').trim().toLowerCase();
+      }
+
+      function getAccountById(id) {
+        return state.accounts.find(a => a.id === id);
+      }
+
+      function getCategoryById(id) {
+        return state.categories.find(c => c.id === id) || state.categories[0];
+      }
+
+      function isTransactionEffectivelyExcluded(tx) {
+        if (tx.excluded) return true;
+        const acc = getAccountById(tx.accountId);
+        if (acc && acc.includedInBudget === false) return true;
+        return false;
+      }
+
+      function getEffectiveExclusionReason(tx) {
+        const acc = getAccountById(tx.accountId);
+        if (acc && acc.includedInBudget === false && !tx.excluded) {
+          return 'Account Off';
+        }
+        return tx.exclusionReason || 'Excluded';
+      }
+
+      function autoCategoriseMerchant(merchantName, amount) {
+        const norm = normalizeMerchant(merchantName);
+        if (state.merchantRules && state.merchantRules[norm]) {
+          return { categoryId: state.merchantRules[norm], excluded: false, reason: '' };
+        }
+        if (/transfer|faster payment|internal|savings sweep|pot sweep|vault/i.test(norm)) {
+          return {
+            categoryId: amount >= 0 ? 'cat_income' : 'cat_bills',
+            excluded: true,
+            reason: 'Internal Transfer'
+          };
+        }
+        if (/reimburs|expense claim|client summit/i.test(norm)) {
+          return { categoryId: 'cat_transport', excluded: true, reason: 'Reimbursable' };
+        }
+        if (amount > 0 && /salary|payroll|dividend|hmrc|interest/i.test(norm)) {
+          return { categoryId: 'cat_income', excluded: false, reason: '' };
+        }
+        if (/tesco|sainsbury|asda|waitrose|aldi|lidl|m&s|marks|ocado|co-op|morrisons/i.test(norm)) {
+          return { categoryId: 'cat_groceries', excluded: false, reason: '' };
+        }
+        if (/pret|costa|starbucks|nero|cafe|coffee|dishoom|nando|wagamama|gail|deliveroo|uber eats|leon|pizza/i.test(norm)) {
+          return { categoryId: 'cat_dining', excluded: false, reason: '' };
+        }
+        if (/tfl|uber|trainline|lner|shell|bp|esso|british airways|easyjet|parking/i.test(norm)) {
+          return { categoryId: 'cat_transport', excluded: false, reason: '' };
+        }
+        if (/rent|letting|octopus|british gas|thames water|virgin media|council tax|ee |vodafone|o2/i.test(norm)) {
+          return { categoryId: 'cat_bills', excluded: false, reason: '' };
+        }
+        if (/spotify|netflix|apple|prime|disney|icloud|youtube/i.test(norm)) {
+          return { categoryId: 'cat_subscriptions', excluded: false, reason: '' };
+        }
+        if (/puregym|boots|pharmacy|dental|gp|holland|gym/i.test(norm)) {
+          return { categoryId: 'cat_health', excluded: false, reason: '' };
+        }
+        if (/cinema|everyman|vue|odeon|theatre|waterstones|steam|playstation/i.test(norm)) {
+          return { categoryId: 'cat_entertainment', excluded: false, reason: '' };
+        }
+        if (/amazon|asos|john lewis|zara|uniqlo|argos|ikea/i.test(norm)) {
+          return { categoryId: 'cat_shopping', excluded: false, reason: '' };
+        }
+        return {
+          categoryId: amount >= 0 ? 'cat_income' : 'cat_shopping',
+          excluded: false,
+          reason: ''
+        };
+      }
+
+      // =====================================================================
+      // RENDER PIPELINE
+      // =====================================================================
+      function renderAll() {
+        renderConnectedAccounts();
+        renderKPIs();
+        renderDonutChart();
+        renderCategoryBudgets();
+        renderFilterDropdowns();
+        renderStatusPills();
+        renderTransactionLedger();
+        renderBulkBar();
+      }
+
+      function renderConnectedAccounts() {
+        const container = document.getElementById('connected-accounts-grid');
+        const badge = document.getElementById('accounts-count-badge');
+        badge.textContent = state.accounts.length;
+
+        if (state.accounts.length === 0) {
+          container.innerHTML = `
+            <div class="col-span-full bg-white rounded-2xl p-6 border border-dashed border-slate-300 text-center">
+              <p class="text-sm font-medium text-slate-700">No bank accounts connected yet</p>
+              <p class="text-xs text-slate-500 mt-1">Click "+ Connect Bank" for Read-Only Open Banking or "Import CSV" to upload a statement.</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = state.accounts.map(acc => {
+          const isIncluded = acc.includedInBudget !== false;
+          const balanceFormatted = formatGBP(acc.balance);
+          return `
+            <div class="bg-white rounded-2xl p-4 border ${isIncluded ? 'border-slate-200/90' : 'border-slate-200 bg-slate-50/70 opacity-80'} shadow-2xs flex flex-col justify-between gap-3 transition">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm shrink-0 shadow-2xs" style="background-color: ${escapeHtml(acc.color)}">
+                    ${escapeHtml(acc.initials)}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <h3 class="text-sm font-bold text-slate-900 truncate">${escapeHtml(acc.name)}</h3>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
+                      <span class="font-mono">•••• ${escapeHtml(acc.mask)}</span>
+                      <span>•</span>
+                      <span class="text-emerald-700 font-medium">${acc.daysRemaining}d consent left</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-base font-bold text-slate-900 tabular-nums">${balanceFormatted}</div>
+                  <span class="inline-block text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${escapeHtml(acc.source || 'AIS Read-Only')}</span>
+                </div>
+              </div>
+
+              <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                <label class="min-h-[44px] inline-flex items-center gap-2.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    ${isIncluded ? 'checked' : ''}
+                    onchange="toggleAccountIncluded('${acc.id}')"
+                    class="sr-only peer"
+                  />
+                  <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-4 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600 relative"></div>
+                  <span class="text-xs sm:text-sm font-medium ${isIncluded ? 'text-slate-700' : 'text-amber-700'}">
+                    ${isIncluded ? 'In Budget' : 'Excluded'}
+                  </span>
+                </label>
+
+                <div class="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onclick="syncAccountTransactions('${acc.id}')"
+                    title="Sync latest read-only transactions"
+                    class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200/80 active:bg-slate-200 transition"
+                  >
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    <span>Sync</span>
+                  </button>
+                  <button
+                    type="button"
+                    onclick="promptRevokeAccount('${acc.id}')"
+                    title="Revoke Open Banking Read-Only Token"
+                    class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-rose-600 hover:bg-rose-50 active:bg-rose-100 transition"
+                  >
+                    Revoke
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderKPIs() {
+        let netSpend = 0;
+        let includedExpenseCount = 0;
+        let totalIncome = 0;
+        let excludedVolume = 0;
+        let excludedCount = 0;
+
+        state.transactions.forEach(tx => {
+          const absAmt = Math.abs(Number(tx.amount) || 0);
+          if (isTransactionEffectivelyExcluded(tx)) {
+            excludedVolume += absAmt;
+            excludedCount++;
+          } else if (tx.type === 'income' || tx.amount > 0) {
+            totalIncome += absAmt;
+          } else {
+            netSpend += absAmt;
+            includedExpenseCount++;
+          }
+        });
+
+        const totalBudget = state.categories
+          .filter(c => !c.isIncomeOnly)
+          .reduce((sum, c) => sum + (Number(c.budget) || 0), 0);
+
+        const safeToSpend = totalBudget - netSpend;
+        const pctUsed = totalBudget > 0 ? Math.round((netSpend / totalBudget) * 100) : 0;
+        const netCashflow = totalIncome - netSpend;
+
+        document.getElementById('kpi-net-spend').textContent = formatGBP(netSpend);
+        document.getElementById('kpi-spend-sub').textContent = `Across ${includedExpenseCount} included expense transaction${includedExpenseCount === 1 ? '' : 's'}`;
+
+        const safeEl = document.getElementById('kpi-safe-spend');
+        safeEl.textContent = formatGBP(safeToSpend);
+        safeEl.className = `text-2xl sm:text-3xl font-bold tabular-nums tracking-tight ${
+          safeToSpend < 0 ? 'text-rose-600' : pctUsed >= 80 ? 'text-amber-600' : 'text-emerald-600'
+        }`;
+
+        const badgeEl = document.getElementById('kpi-budget-badge');
+        badgeEl.textContent = `${pctUsed}% used`;
+        badgeEl.className = `px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums ${
+          pctUsed > 100 ? 'bg-rose-100 text-rose-700' : pctUsed >= 80 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700'
+        }`;
+
+        document.getElementById('kpi-budget-sub').textContent = `of ${formatGBP(totalBudget)} total monthly budget`;
+
+        document.getElementById('kpi-income').textContent = formatGBP(totalIncome);
+        const cashflowEl = document.getElementById('kpi-net-cashflow');
+        cashflowEl.textContent = `Net cashflow: ${netCashflow >= 0 ? '+' : ''}${formatGBP(netCashflow)}`;
+        cashflowEl.className = `text-xs font-medium mt-1 tabular-nums ${netCashflow >= 0 ? 'text-emerald-700' : 'text-rose-600'}`;
+
+        document.getElementById('kpi-excluded').textContent = formatGBP(excludedVolume);
+        document.getElementById('kpi-excluded-sub').textContent = `${excludedCount} item${excludedCount === 1 ? '' : 's'} filtered out`;
+      }
+
+      function renderDonutChart() {
+        const svg = document.getElementById('spend-donut-svg');
+        const legend = document.getElementById('donut-legend');
+        const clearFilterBtn = document.getElementById('btn-clear-chart-filter');
+
+        if (uiState.filters.categoryId !== 'all') {
+          clearFilterBtn.classList.remove('hidden');
+        } else {
+          clearFilterBtn.classList.add('hidden');
+        }
+
+        const spendByCat = {};
+        let totalSpend = 0;
+
+        state.transactions.forEach(tx => {
+          if (isTransactionEffectivelyExcluded(tx)) return;
+          if (tx.type === 'income' || tx.amount > 0) return;
+          const absAmt = Math.abs(Number(tx.amount) || 0);
+          spendByCat[tx.categoryId] = (spendByCat[tx.categoryId] || 0) + absAmt;
+          totalSpend += absAmt;
+        });
+
+        const segments = state.categories
+          .filter(c => !c.isIncomeOnly && (spendByCat[c.id] || 0) > 0)
+          .map(c => ({
+            id: c.id,
+            name: c.name,
+            color: c.color,
+            amount: spendByCat[c.id] || 0,
+            share: totalSpend > 0 ? ((spendByCat[c.id] || 0) / totalSpend) * 100 : 0
+          }))
+          .sort((a, b) => b.amount - a.amount);
+
+        updateDonutCenterReadout(segments, totalSpend);
+
+        const radius = 70;
+        const circumference = 2 * Math.PI * radius;
+        let cumulativeDash = 0;
+
+        let circlesHtml = `<circle cx="100" cy="100" r="${radius}" fill="none" stroke="#f1f5f9" stroke-width="24" />`;
+
+        if (segments.length > 0 && totalSpend > 0) {
+          const gap = segments.length > 1 ? 2.5 : 0;
+          segments.forEach(seg => {
+            const rawLen = (seg.amount / totalSpend) * circumference;
+            const dashLen = Math.max(0, rawLen - gap);
+            const dashOffset = -cumulativeDash;
+            const isActiveFilter = uiState.filters.categoryId === seg.id;
+            const isHovered = uiState.hoveredCategoryId === seg.id;
+
+            circlesHtml += `
+              <circle
+                cx="100"
+                cy="100"
+                r="${radius}"
+                fill="none"
+                stroke="${escapeHtml(seg.color)}"
+                stroke-width="${isHovered || isActiveFilter ? 29 : 24}"
+                stroke-dasharray="${dashLen.toFixed(2)} ${circumference.toFixed(2)}"
+                stroke-dashoffset="${dashOffset.toFixed(2)}"
+                class="donut-segment"
+                data-cat-id="${seg.id}"
+              />
+            `;
+            cumulativeDash += rawLen;
+          });
+        }
+
+        svg.innerHTML = circlesHtml;
+
+        svg.querySelectorAll('.donut-segment').forEach(circle => {
+          const catId = circle.getAttribute('data-cat-id');
+          circle.addEventListener('mouseenter', () => {
+            uiState.hoveredCategoryId = catId;
+            circle.setAttribute('stroke-width', '29');
+            updateDonutCenterReadout(segments, totalSpend);
+          });
+          circle.addEventListener('mouseleave', () => {
+            uiState.hoveredCategoryId = null;
+            const isSelected = uiState.filters.categoryId === catId;
+            circle.setAttribute('stroke-width', isSelected ? '29' : '24');
+            updateDonutCenterReadout(segments, totalSpend);
+          });
+          circle.addEventListener('click', () => {
+            toggleCategoryFilterFromChart(catId);
+          });
+        });
+
+        if (segments.length === 0) {
+          legend.innerHTML = `<p class="col-span-full text-xs text-slate-400 text-center py-3">No included expenses to chart yet.</p>`;
+          return;
+        }
+
+        legend.innerHTML = segments.map(seg => {
+          const isSelected = uiState.filters.categoryId === seg.id;
+          return `
+            <button
+              type="button"
+              onclick="toggleCategoryFilterFromChart('${seg.id}')"
+              onmouseenter="setDonutHover('${seg.id}')"
+              onmouseleave="setDonutHover(null)"
+              class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl text-left text-xs transition ${
+                isSelected ? 'bg-emerald-50 ring-1 ring-emerald-400' : 'hover:bg-slate-50'
+              }"
+            >
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${escapeHtml(seg.color)}"></span>
+                <span class="font-medium text-slate-700 truncate">${escapeHtml(seg.name)}</span>
+              </div>
+              <div class="text-right shrink-0 tabular-nums">
+                <span class="font-semibold text-slate-900">${formatGBP(seg.amount)}</span>
+                <span class="text-slate-400 ml-1">${seg.share.toFixed(0)}%</span>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function updateDonutCenterReadout(segments, totalSpend) {
+        const labelEl = document.getElementById('donut-center-label');
+        const valEl = document.getElementById('donut-center-value');
+        const shareEl = document.getElementById('donut-center-share');
+
+        const activeId = uiState.hoveredCategoryId || (uiState.filters.categoryId !== 'all' ? uiState.filters.categoryId : null);
+        const targetSeg = activeId ? segments.find(s => s.id === activeId) : null;
+
+        if (targetSeg) {
+          labelEl.textContent = targetSeg.name;
+          valEl.textContent = formatGBP(targetSeg.amount);
+          shareEl.textContent = `${targetSeg.share.toFixed(1)}% of spend`;
+          shareEl.style.color = targetSeg.color;
+        } else {
+          labelEl.textContent = 'Net Spend';
+          valEl.textContent = formatGBP(totalSpend);
+          shareEl.textContent = `${segments.length} active categories`;
+          shareEl.style.color = '#059669';
+        }
+      }
+
+      window.setDonutHover = function (catId) {
+        uiState.hoveredCategoryId = catId;
+        renderDonutChart();
+      };
+
+      window.toggleCategoryFilterFromChart = function (catId) {
+        uiState.filters.categoryId = uiState.filters.categoryId === catId ? 'all' : catId;
+        renderAll();
+      };
+
+      function renderCategoryBudgets() {
+        const container = document.getElementById('category-budgets-list');
+        const spendByCat = {};
+
+        state.transactions.forEach(tx => {
+          if (isTransactionEffectivelyExcluded(tx)) return;
+          if (tx.type === 'income' || tx.amount > 0) return;
+          const absAmt = Math.abs(Number(tx.amount) || 0);
+          spendByCat[tx.categoryId] = (spendByCat[tx.categoryId] || 0) + absAmt;
+        });
+
+        const expenseCategories = state.categories.filter(c => !c.isIncomeOnly);
+
+        container.innerHTML = expenseCategories.map(cat => {
+          const spent = spendByCat[cat.id] || 0;
+          const target = Number(cat.budget) || 0;
+          const pct = target > 0 ? (spent / target) * 100 : (spent > 0 ? 100 : 0);
+          const clampedPct = Math.min(100, Math.max(0, pct));
+
+          let barColorClass = 'bg-emerald-500';
+          let statusTextClass = 'text-slate-600';
+          let alertBadge = '';
+
+          if (pct > 100) {
+            barColorClass = 'bg-rose-600';
+            statusTextClass = 'text-rose-600 font-semibold';
+            alertBadge = `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-100 text-rose-700">Over by ${formatGBP(spent - target)}</span>`;
+          } else if (pct >= 80) {
+            barColorClass = 'bg-amber-500';
+            statusTextClass = 'text-amber-700 font-semibold';
+            alertBadge = `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800">${Math.round(pct)}% used</span>`;
+          }
+
+          return `
+            <div class="p-3.5 rounded-xl border border-slate-100 hover:border-slate-200/90 bg-slate-50/40 transition space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background-color: ${escapeHtml(cat.color)}"></span>
+                  <button
+                    type="button"
+                    onclick="toggleCategoryFilterFromChart('${cat.id}')"
+                    class="min-h-[44px] inline-flex items-center text-sm sm:text-base font-semibold text-slate-800 hover:text-emerald-700 truncate text-left"
+                  >
+                    ${escapeHtml(cat.name)}
+                  </button>
+                  ${alertBadge}
+                </div>
+
+                <div class="flex items-center gap-1.5 text-xs sm:text-sm tabular-nums shrink-0">
+                  <span class="${statusTextClass} font-semibold">${formatGBP(spent)}</span>
+                  <span class="text-slate-400">/</span>
+                  <button
+                    type="button"
+                    onclick="startInlineBudgetEdit('${cat.id}', this)"
+                    title="Click to edit monthly budget target"
+                    class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-2 py-1 rounded-md font-semibold text-slate-700 bg-white border border-slate-200 hover:border-emerald-400 hover:text-emerald-700 transition"
+                  >
+                    ${formatGBP(target)}
+                  </button>
+                </div>
+              </div>
+
+              <div class="w-full h-2 rounded-full bg-slate-200/80 overflow-hidden">
+                <div class="h-full rounded-full ${barColorClass} transition-all duration-300" style="width: ${clampedPct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      window.startInlineBudgetEdit = function (catId, btnEl) {
+        const cat = getCategoryById(catId);
+        if (!cat) return;
+
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.step = '5';
+        input.min = '0';
+        input.value = cat.budget;
+        input.className = 'w-24 min-h-[44px] px-2 py-1 text-base sm:text-xs font-semibold text-right rounded-md border border-emerald-500 bg-white text-slate-900 focus:outline-none tabular-nums';
+
+        const commit = () => {
+          const val = parseFloat(input.value);
+          if (!isNaN(val) && val >= 0) {
+            cat.budget = Math.round(val * 100) / 100;
+            saveState();
+            showToast(`Updated ${cat.name} monthly budget to ${formatGBP(cat.budget)}`, 'success');
+          }
+          renderAll();
+        };
+
+        input.addEventListener('keydown', e => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            commit();
+          } else if (e.key === 'Escape') {
+            renderCategoryBudgets();
+          }
+        });
+        input.addEventListener('blur', commit);
+
+        btnEl.replaceWith(input);
+        input.focus();
+        input.select();
+      };
+
+      function renderFilterDropdowns() {
+        const accSelect = document.getElementById('filter-account');
+        const catSelect = document.getElementById('filter-category');
+        const bulkCatSelect = document.getElementById('bulk-category-select');
+
+        const currentAcc = uiState.filters.accountId;
+        accSelect.innerHTML = `<option value="all">All Bank Accounts (${state.accounts.length})</option>` +
+          state.accounts.map(a => `<option value="${a.id}">${escapeHtml(a.name)} (•••• ${escapeHtml(a.mask)})</option>`).join('');
+        accSelect.value = currentAcc;
+
+        const currentCat = uiState.filters.categoryId;
+        catSelect.innerHTML = `<option value="all">All Categories</option>` +
+          state.categories.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+        catSelect.value = currentCat;
+
+        bulkCatSelect.innerHTML = `<option value="">Set Category...</option>` +
+          state.categories.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+      }
+
+      function renderStatusPills() {
+        const reviewCount = state.transactions.filter(t => t.needsReview && !isTransactionEffectivelyExcluded(t)).length;
+        document.getElementById('review-count-badge').textContent = reviewCount;
+
+        document.querySelectorAll('.status-pill').forEach(btn => {
+          const st = btn.getAttribute('data-status');
+          const active = uiState.filters.status === st;
+          btn.className = `status-pill min-h-[44px] px-3.5 py-2 rounded-full text-sm sm:text-xs font-semibold transition inline-flex items-center justify-center gap-1.5 ${
+            active
+              ? 'bg-slate-900 text-white shadow-2xs'
+              : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+          }`;
+        });
+      }
+
+      function getFilteredTransactions() {
+        const q = uiState.filters.search.trim().toLowerCase();
+        return state.transactions
+          .filter(tx => {
+            const effExcluded = isTransactionEffectivelyExcluded(tx);
+            if (uiState.filters.accountId !== 'all' && tx.accountId !== uiState.filters.accountId) return false;
+            if (uiState.filters.categoryId !== 'all' && tx.categoryId !== uiState.filters.categoryId) return false;
+            if (uiState.filters.status === 'included' && effExcluded) return false;
+            if (uiState.filters.status === 'excluded' && !effExcluded) return false;
+            if (uiState.filters.status === 'review' && (!tx.needsReview || effExcluded)) return false;
+
+            if (q) {
+              const acc = getAccountById(tx.accountId);
+              const cat = getCategoryById(tx.categoryId);
+              const haystack = `${tx.merchant} ${tx.note || ''} ${acc ? acc.name : ''} ${cat ? cat.name : ''} ${Math.abs(tx.amount).toFixed(2)}`.toLowerCase();
+              if (!haystack.includes(q)) return false;
+            }
+            return true;
+          })
+          .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      }
+
+      function renderTransactionLedger() {
+        const tbody = document.getElementById('transactions-tbody');
+        const mobileContainer = document.getElementById('transactions-mobile-list');
+        const emptyState = document.getElementById('ledger-empty-state');
+        const countPill = document.getElementById('ledger-count-pill');
+
+        const filtered = getFilteredTransactions();
+        countPill.textContent = `${filtered.length} item${filtered.length === 1 ? '' : 's'}`;
+
+        const isAllSelected = filtered.length > 0 && filtered.every(t => uiState.selectedTxIds.has(t.id));
+        const selectAllCheckbox = document.getElementById('select-all-tx');
+        if (selectAllCheckbox) selectAllCheckbox.checked = isAllSelected;
+        const mobileSelectAll = document.getElementById('select-all-tx-mobile');
+        if (mobileSelectAll) mobileSelectAll.checked = isAllSelected;
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = '';
+          if (mobileContainer) mobileContainer.innerHTML = '';
+          emptyState.classList.remove('hidden');
+          return;
+        }
+        emptyState.classList.add('hidden');
+
+        tbody.innerHTML = filtered.map(tx => {
+          const acc = getAccountById(tx.accountId);
+          const cat = getCategoryById(tx.categoryId);
+          const effExcluded = isTransactionEffectivelyExcluded(tx);
+          const reason = getEffectiveExclusionReason(tx);
+          const isIncome = tx.type === 'income' || tx.amount > 0;
+          const absAmt = Math.abs(Number(tx.amount) || 0);
+          const isChecked = uiState.selectedTxIds.has(tx.id);
+
+          const categoryOptions = state.categories.map(c =>
+            `<option value="${c.id}" ${c.id === tx.categoryId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`
+          ).join('');
+
+          return `
+            <tr class="group transition ${effExcluded ? 'bg-slate-50/90 opacity-70 hover:opacity-95' : 'hover:bg-slate-50/70'}">
+              <td class="py-3.5 pl-5 pr-2 align-middle">
+                <label class="w-11 h-11 -m-3 flex items-center justify-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    ${isChecked ? 'checked' : ''}
+                    onchange="toggleSelectTx('${tx.id}')"
+                    aria-label="Select ${escapeHtml(tx.merchant)}"
+                    class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                  />
+                </label>
+              </td>
+
+              <td class="py-3.5 px-3 align-middle whitespace-nowrap">
+                <div class="text-xs font-semibold text-slate-800 tabular-nums">${formatShortDate(tx.date)}</div>
+                ${acc ? `
+                  <div class="inline-flex items-center gap-1.5 mt-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700">
+                    <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${escapeHtml(acc.color)}"></span>
+                    <span class="truncate max-w-[115px]">${escapeHtml(acc.institution)}</span>
+                  </div>
+                ` : ''}
+              </td>
+
+              <td class="py-3.5 px-3 align-middle min-w-[190px]">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-semibold text-slate-900 ${effExcluded ? 'line-through decoration-slate-400' : ''}">
+                    ${escapeHtml(tx.merchant)}
+                  </span>
+                  ${tx.needsReview && !effExcluded ? `
+                    <button
+                      type="button"
+                      onclick="dismissReviewFlag('${tx.id}')"
+                      title="Flagged for review — click to mark reviewed"
+                      class="min-h-[32px] inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200 transition"
+                    >
+                      <span>Needs Review</span>
+                    </button>
+                  ` : ''}
+                </div>
+                <div class="mt-0.5">
+                  <button
+                    type="button"
+                    onclick="startInlineNoteEdit('${tx.id}', this)"
+                    class="min-h-[44px] flex items-center text-xs ${tx.note ? 'text-slate-500 hover:text-slate-800' : 'text-slate-400 opacity-80 hover:opacity-100 hover:text-emerald-700'} text-left truncate max-w-xs"
+                  >
+                    ${tx.note ? escapeHtml(tx.note) : '+ Add note'}
+                  </button>
+                </div>
+              </td>
+
+              <td class="py-3.5 px-3 align-middle whitespace-nowrap">
+                <div class="inline-flex items-center gap-1.5 min-h-[44px] px-2.5 py-1 rounded-xl border border-slate-200/90 bg-white shadow-2xs">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${escapeHtml(cat ? cat.color : '#64748b')}"></span>
+                  <select
+                    aria-label="Category for ${escapeHtml(tx.merchant)}"
+                    onchange="handleRowCategoryChange('${tx.id}', this.value)"
+                    class="text-xs font-medium text-slate-700 bg-transparent focus:outline-none cursor-pointer pr-1"
+                  >
+                    ${categoryOptions}
+                  </select>
+                </div>
+              </td>
+
+              <td class="py-3.5 px-3 align-middle text-right whitespace-nowrap tabular-nums">
+                <span class="font-bold text-sm ${
+                  effExcluded
+                    ? 'text-slate-400 line-through'
+                    : isIncome
+                      ? 'text-emerald-600'
+                      : 'text-slate-900'
+                }">
+                  ${isIncome ? '+' : '-'}${formatGBP(absAmt)}
+                </span>
+              </td>
+
+              <td class="py-3.5 pl-3 pr-5 align-middle text-right whitespace-nowrap">
+                <div class="inline-flex items-center justify-end gap-2">
+                  ${effExcluded ? `
+                    <select
+                      aria-label="Exclusion reason"
+                      onchange="updateExclusionReason('${tx.id}', this.value)"
+                      ${acc && acc.includedInBudget === false && !tx.excluded ? 'disabled' : ''}
+                      class="min-h-[44px] px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200/90 focus:outline-none cursor-pointer"
+                    >
+                      ${acc && acc.includedInBudget === false && !tx.excluded
+                        ? `<option value="Account Off">Excluded: Account Off</option>`
+                        : EXCLUSION_REASONS.map(r => `<option value="${r}" ${r === reason ? 'selected' : ''}>Excluded: ${r}</option>`).join('')
+                      }
+                    </select>
+                  ` : ''}
+
+                  <button
+                    type="button"
+                    onclick="toggleExcludeTx('${tx.id}')"
+                    class="min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                      effExcluded
+                        ? 'bg-slate-200/80 text-slate-700 hover:bg-emerald-600 hover:text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-amber-100 hover:text-amber-900'
+                    }"
+                  >
+                    ${effExcluded ? 'Include' : 'Exclude'}
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        if (mobileContainer) {
+          mobileContainer.innerHTML = filtered.map(tx => {
+            const acc = getAccountById(tx.accountId);
+            const cat = getCategoryById(tx.categoryId);
+            const effExcluded = isTransactionEffectivelyExcluded(tx);
+            const reason = getEffectiveExclusionReason(tx);
+            const isIncome = tx.type === 'income' || tx.amount > 0;
+            const absAmt = Math.abs(Number(tx.amount) || 0);
+            const isChecked = uiState.selectedTxIds.has(tx.id);
+
+            const categoryOptions = state.categories.map(c =>
+              `<option value="${c.id}" ${c.id === tx.categoryId ? 'selected' : ''}>${escapeHtml(c.name)}</option>`
+            ).join('');
+
+            return `
+              <div class="bg-white rounded-2xl p-4 border ${effExcluded ? 'border-slate-200 bg-slate-50/80 opacity-75' : 'border-slate-200/90 shadow-2xs'} space-y-3">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="flex items-start gap-3 min-w-0">
+                    <label class="w-11 h-11 -m-2 flex items-center justify-center cursor-pointer shrink-0">
+                      <input
+                        type="checkbox"
+                        ${isChecked ? 'checked' : ''}
+                        onchange="toggleSelectTx('${tx.id}')"
+                        aria-label="Select ${escapeHtml(tx.merchant)}"
+                        class="w-5 h-5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                      />
+                    </label>
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="font-bold text-base text-slate-900 ${effExcluded ? 'line-through decoration-slate-400' : ''}">
+                          ${escapeHtml(tx.merchant)}
+                        </span>
+                        ${tx.needsReview && !effExcluded ? `
+                          <button
+                            type="button"
+                            onclick="dismissReviewFlag('${tx.id}')"
+                            title="Flagged for review — click to mark reviewed"
+                            class="min-h-[36px] inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200 transition"
+                          >
+                            <span>Needs Review</span>
+                          </button>
+                        ` : ''}
+                      </div>
+                      <div class="flex items-center gap-2 text-xs text-slate-500 mt-1">
+                        <span class="font-semibold text-slate-700">${formatShortDate(tx.date)}</span>
+                        ${acc ? `
+                          <span>•</span>
+                          <span class="inline-flex items-center gap-1 font-medium text-slate-600">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${escapeHtml(acc.color)}"></span>
+                            <span class="truncate max-w-[120px]">${escapeHtml(acc.institution)}</span>
+                          </span>
+                        ` : ''}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="text-right shrink-0">
+                    <span class="font-bold text-base sm:text-lg tabular-nums ${
+                      effExcluded
+                        ? 'text-slate-400 line-through'
+                        : isIncome
+                          ? 'text-emerald-600'
+                          : 'text-slate-900'
+                    }">
+                      ${isIncome ? '+' : '-'}${formatGBP(absAmt)}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="pl-9">
+                  <button
+                    type="button"
+                    onclick="startInlineNoteEdit('${tx.id}', this)"
+                    class="min-h-[44px] flex items-center text-sm ${tx.note ? 'text-slate-600 hover:text-slate-900' : 'text-slate-400 hover:text-emerald-700'} text-left"
+                  >
+                    ${tx.note ? escapeHtml(tx.note) : '+ Add note...'}
+                  </button>
+                </div>
+
+                <div class="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
+                  <div class="inline-flex items-center gap-2 min-h-[44px] px-3 py-1.5 rounded-xl border border-slate-200/90 bg-slate-50 shadow-2xs">
+                    <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${escapeHtml(cat ? cat.color : '#64748b')}"></span>
+                    <select
+                      aria-label="Category for ${escapeHtml(tx.merchant)}"
+                      onchange="handleRowCategoryChange('${tx.id}', this.value)"
+                      class="text-sm font-medium text-slate-700 bg-transparent focus:outline-none cursor-pointer pr-1"
+                    >
+                      ${categoryOptions}
+                    </select>
+                  </div>
+
+                  <div class="flex items-center gap-2">
+                    ${effExcluded ? `
+                      <select
+                        aria-label="Exclusion reason"
+                        onchange="updateExclusionReason('${tx.id}', this.value)"
+                        ${acc && acc.includedInBudget === false && !tx.excluded ? 'disabled' : ''}
+                        class="min-h-[44px] px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200/90 focus:outline-none cursor-pointer"
+                      >
+                        ${acc && acc.includedInBudget === false && !tx.excluded
+                          ? `<option value="Account Off">Excluded: Account Off</option>`
+                          : EXCLUSION_REASONS.map(r => `<option value="${r}" ${r === reason ? 'selected' : ''}>Excluded: ${r}</option>`).join('')
+                        }
+                      </select>
+                    ` : ''}
+
+                    <button
+                      type="button"
+                      onclick="toggleExcludeTx('${tx.id}')"
+                      class="min-h-[44px] min-w-[44px] px-3.5 py-2 rounded-xl text-xs font-semibold transition ${
+                        effExcluded
+                          ? 'bg-slate-200/80 text-slate-700 hover:bg-emerald-600 hover:text-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-amber-100 hover:text-amber-900'
+                      }"
+                    >
+                      ${effExcluded ? 'Include' : 'Exclude'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      function renderBulkBar() {
+        const bar = document.getElementById('bulk-actions-bar');
+        const countEl = document.getElementById('bulk-selected-count');
+        const size = uiState.selectedTxIds.size;
+
+        if (size === 0) {
+          bar.classList.add('hidden');
+        } else {
+          bar.classList.remove('hidden');
+          countEl.textContent = `${size} selected`;
+        }
+      }
+
+      // =====================================================================
+      // INTERACTIVE MUTATIONS & SMART RULES
+      // =====================================================================
+      window.toggleAccountIncluded = function (accountId) {
+        const acc = getAccountById(accountId);
+        if (!acc) return;
+        acc.includedInBudget = acc.includedInBudget === false ? true : false;
+        saveState();
+        renderAll();
+        showToast(
+          acc.includedInBudget
+            ? `Included ${acc.name} in budget calculations`
+            : `Excluded all ${acc.name} transactions from budget`,
+          'info'
+        );
+      };
+
+      window.syncAccountTransactions = function (accountId) {
+        const acc = getAccountById(accountId);
+        if (!acc) return;
+        const provider = BANK_PROVIDERS.find(p => p.id === acc.providerId) || BANK_PROVIDERS[0];
+        const sample = provider.sampleTx[Math.floor(Math.random() * provider.sampleTx.length)];
+
+        const newTx = {
+          id: 'tx_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+          date: '2026-11-28',
+          accountId: acc.id,
+          merchant: sample.merchant,
+          amount: sample.amount,
+          type: sample.amount >= 0 ? 'income' : 'expense',
+          categoryId: sample.categoryId,
+          note: sample.note || 'Synced via Read-Only AIS',
+          excluded: Boolean(sample.excluded),
+          exclusionReason: sample.exclusionReason || '',
+          needsReview: false
+        };
+
+        acc.balance = Math.round((acc.balance + newTx.amount) * 100) / 100;
+        state.transactions.unshift(newTx);
+        saveState();
+        renderAll();
+        showToast(`Synced 1 new transaction from ${acc.name} (${newTx.merchant})`, 'success');
+      };
+
+      window.promptRevokeAccount = function (accountId) {
+        const acc = getAccountById(accountId);
+        if (!acc) return;
+        openConfirmDialog(
+          `Revoke ${acc.name} Read-Only Token?`,
+          `This will immediately revoke VaultLedger's Open Banking AIS token for ${acc.name} (•••• ${acc.mask}) and remove its transactions from your vault.`,
+          () => {
+            state.accounts = state.accounts.filter(a => a.id !== accountId);
+            state.transactions = state.transactions.filter(t => t.accountId !== accountId);
+            uiState.selectedTxIds.clear();
+            saveState();
+            renderAll();
+            showToast(`Revoked Open Banking access for ${acc.name}`, 'info');
+          }
+        );
+      };
+
+      window.handleRowCategoryChange = function (txId, newCategoryId) {
+        const tx = state.transactions.find(t => t.id === txId);
+        if (!tx) return;
+        tx.categoryId = newCategoryId;
+        tx.needsReview = false;
+        saveState();
+        renderAll();
+
+        const norm = normalizeMerchant(tx.merchant);
+        const matchingOthers = state.transactions.filter(
+          t => t.id !== tx.id && normalizeMerchant(t.merchant) === norm && t.categoryId !== newCategoryId
+        );
+        const cat = getCategoryById(newCategoryId);
+
+        if (matchingOthers.length > 0 && cat) {
+          showSmartRuleToast(tx.merchant, newCategoryId, cat.name, matchingOthers.length);
+        } else if (cat) {
+          state.merchantRules[norm] = newCategoryId;
+          saveState();
+        }
+      };
+
+      window.applySmartMerchantRule = function (merchantName, categoryId) {
+        const norm = normalizeMerchant(merchantName);
+        state.merchantRules[norm] = categoryId;
+        let updatedCount = 0;
+        state.transactions.forEach(t => {
+          if (normalizeMerchant(t.merchant) === norm) {
+            t.categoryId = categoryId;
+            t.needsReview = false;
+            updatedCount++;
+          }
+        });
+        saveState();
+        renderAll();
+        const cat = getCategoryById(categoryId);
+        showToast(`Applied "${cat ? cat.name : 'Category'}" to all ${updatedCount} "${merchantName}" transactions`, 'success');
+      };
+
+      window.toggleExcludeTx = function (txId) {
+        const tx = state.transactions.find(t => t.id === txId);
+        if (!tx) return;
+
+        const acc = getAccountById(tx.accountId);
+        if (acc && acc.includedInBudget === false && !tx.excluded) {
+          showToast(`Enable "${acc.name}" in the Connected Accounts bar first`, 'info');
+          return;
+        }
+
+        tx.excluded = !tx.excluded;
+        tx.needsReview = false;
+        if (tx.excluded && !tx.exclusionReason) {
+          tx.exclusionReason = /transfer/i.test(tx.merchant) ? 'Internal Transfer' : 'One-off';
+        }
+        saveState();
+        renderAll();
+      };
+
+      window.updateExclusionReason = function (txId, reason) {
+        const tx = state.transactions.find(t => t.id === txId);
+        if (!tx) return;
+        tx.exclusionReason = reason;
+        saveState();
+        renderAll();
+      };
+
+      window.dismissReviewFlag = function (txId) {
+        const tx = state.transactions.find(t => t.id === txId);
+        if (!tx) return;
+        tx.needsReview = false;
+        saveState();
+        renderAll();
+        showToast(`Marked "${tx.merchant}" as reviewed`, 'success');
+      };
+
+      window.startInlineNoteEdit = function (txId, btnEl) {
+        const tx = state.transactions.find(t => t.id === txId);
+        if (!tx) return;
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = tx.note || '';
+        input.placeholder = 'Enter note...';
+        input.className = 'w-full max-w-xs min-h-[44px] px-3 py-2 text-base sm:text-xs rounded-xl border border-emerald-500 bg-white text-slate-800 focus:outline-none';
+
+        const commit = () => {
+          tx.note = input.value.trim();
+          saveState();
+          renderTransactionLedger();
+        };
+
+        input.addEventListener('keydown', e => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            commit();
+          } else if (e.key === 'Escape') {
+            renderTransactionLedger();
+          }
+        });
+        input.addEventListener('blur', commit);
+
+        btnEl.replaceWith(input);
+        input.focus();
+      };
+
+      window.toggleSelectTx = function (txId) {
+        if (uiState.selectedTxIds.has(txId)) {
+          uiState.selectedTxIds.delete(txId);
+        } else {
+          uiState.selectedTxIds.add(txId);
+        }
+        renderBulkBar();
+        const filtered = getFilteredTransactions();
+        const isAllSelected = filtered.length > 0 && filtered.every(t => uiState.selectedTxIds.has(t.id));
+        const selectAllCheckbox = document.getElementById('select-all-tx');
+        if (selectAllCheckbox) selectAllCheckbox.checked = isAllSelected;
+        const mobileSelectAll = document.getElementById('select-all-tx-mobile');
+        if (mobileSelectAll) mobileSelectAll.checked = isAllSelected;
+      };
+
+      // =====================================================================
+      // OPEN BANKING CONNECT MODAL LOGIC
+      // =====================================================================
+      function openConnectBankModal() {
+        renderBankSelectorGrid();
+        setOpenBankingStep(1);
+        openModal('modal-connect-bank');
+      }
+
+      function renderBankSelectorGrid() {
+        const grid = document.getElementById('bank-selector-grid');
+        grid.innerHTML = BANK_PROVIDERS.map(bank => {
+          const selected = uiState.selectedBankProviderId === bank.id;
+          return `
+            <button
+              type="button"
+              onclick="selectBankProvider('${bank.id}')"
+              class="min-h-[44px] min-w-[44px] p-3 rounded-xl border text-left transition flex flex-col items-center justify-center gap-2 ${
+                selected
+                  ? 'border-emerald-600 bg-emerald-50/70 ring-2 ring-emerald-500/20'
+                  : 'border-slate-200 hover:border-slate-300 bg-white'
+              }"
+            >
+              <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-xs shadow-2xs" style="background-color: ${bank.color}">
+                ${bank.initials}
+              </div>
+              <span class="text-xs font-semibold text-slate-800">${bank.name}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      window.selectBankProvider = function (bankId) {
+        uiState.selectedBankProviderId = bankId;
+        renderBankSelectorGrid();
+      };
+
+      function setOpenBankingStep(step) {
+        [1, 2, 3].forEach(s => {
+          document.getElementById(`ob-step-${s}`).classList.toggle('hidden', s !== step);
+          const pill = document.getElementById(`ob-step-${s}-pill`);
+          if (s === step) {
+            pill.className = 'text-emerald-700 font-semibold';
+          } else if (s < step) {
+            pill.className = 'text-slate-700 font-medium';
+          } else {
+            pill.className = 'text-slate-400';
+          }
+        });
+
+        if (step === 2) {
+          const bank = BANK_PROVIDERS.find(b => b.id === uiState.selectedBankProviderId) || BANK_PROVIDERS[0];
+          const badge = document.getElementById('ob-sca-bank-badge');
+          badge.style.backgroundColor = bank.color;
+          badge.textContent = bank.initials;
+          document.getElementById('ob-sca-title').textContent = `Approve in your ${bank.name} App`;
+          document.getElementById('ob-sca-provider').textContent = bank.fullName;
+        }
+      }
+
+      function completeOpenBankingConnection() {
+        const bank = BANK_PROVIDERS.find(b => b.id === uiState.selectedBankProviderId) || BANK_PROVIDERS[0];
+        const randomMask = String(Math.floor(1000 + Math.random() * 9000));
+        const newAccId = 'acc_' + bank.id + '_' + Date.now();
+
+        const newAccount = {
+          id: newAccId,
+          providerId: bank.id,
+          institution: bank.name,
+          name: bank.accountName,
+          mask: randomMask,
+          balance: bank.defaultBalance,
+          color: bank.color,
+          initials: bank.initials,
+          daysRemaining: 90,
+          includedInBudget: true,
+          source: 'Open Banking AIS'
+        };
+
+        state.accounts.push(newAccount);
+
+        const sampleDates = ['2026-11-28', '2026-11-26', '2026-11-24', '2026-11-20', '2026-11-17'];
+        bank.sampleTx.forEach((item, idx) => {
+          state.transactions.unshift({
+            id: 'tx_' + Date.now() + '_' + idx,
+            date: sampleDates[idx % sampleDates.length],
+            accountId: newAccId,
+            merchant: item.merchant,
+            amount: item.amount,
+            type: item.amount >= 0 ? 'income' : 'expense',
+            categoryId: item.categoryId,
+            note: item.note || '',
+            excluded: Boolean(item.excluded),
+            exclusionReason: item.exclusionReason || '',
+            needsReview: false
+          });
+        });
+
+        saveState();
+        renderAll();
+
+        document.getElementById('ob-sync-title').textContent = `${bank.accountName} Linked!`;
+        document.getElementById('ob-sync-summary').textContent = `Read-only AIS token active for 90 days (•••• ${randomMask}). Synced ${bank.sampleTx.length} transactions.`;
+        setOpenBankingStep(3);
+      }
+
+      // =====================================================================
+      // CSV STATEMENT PARSER & IMPORTER
+      // =====================================================================
+      function parseCSVText(text) {
+        const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').filter(l => l.trim().length > 0);
+        if (lines.length < 2) return null;
+
+        function splitCSVRow(row) {
+          const result = [];
+          let cur = '';
+          let inQuotes = false;
+          for (let i = 0; i < row.length; i++) {
+            const ch = row[i];
+            if (ch === '"') {
+              if (inQuotes && row[i + 1] === '"') {
+                cur += '"';
+                i++;
+              } else {
+                inQuotes = !inQuotes;
+              }
+            } else if (ch === ',' && !inQuotes) {
+              result.push(cur.trim());
+              cur = '';
+            } else {
+              cur += ch;
+            }
+          }
+          result.push(cur.trim());
+          return result;
+        }
+
+        const headers = splitCSVRow(lines[0]);
+        const rows = lines.slice(1).map(splitCSVRow).filter(r => r.some(cell => cell !== ''));
+        return { headers, rows };
+      }
+
+      function normalizeDateToISO(rawDate) {
+        if (!rawDate) return '2026-11-28';
+        const clean = rawDate.trim().split(' ')[0];
+        if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) return clean;
+        const dmy = clean.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+        if (dmy) {
+          return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+        }
+        return '2026-11-28';
+      }
+
+      function parseAmountValue(rawVal, invert) {
+        if (!rawVal) return 0;
+        const cleaned = String(rawVal).replace(/[£$€,\s]/g, '');
+        let num = parseFloat(cleaned);
+        if (isNaN(num)) return 0;
+        if (invert) num = -num;
+        return Math.round(num * 100) / 100;
+      }
+
+      function setupCSVMapper(fileName, parsed) {
+        uiState.csvParsed = { fileName, ...parsed };
+        const section = document.getElementById('csv-mapper-section');
+        section.classList.remove('hidden');
+        document.getElementById('csv-file-badge').textContent = `${fileName} (${parsed.rows.length} rows)`;
+        document.getElementById('btn-confirm-csv-import').disabled = false;
+
+        const accSelect = document.getElementById('csv-target-account');
+        accSelect.innerHTML = state.accounts.map(a =>
+          `<option value="${a.id}">${escapeHtml(a.name)} (•••• ${escapeHtml(a.mask)})</option>`
+        ).join('') + `<option value="__new_csv__">+ Create New Local CSV Account</option>`;
+
+        const dateSel = document.getElementById('csv-col-date');
+        const merchSel = document.getElementById('csv-col-merchant');
+        const amtSel = document.getElementById('csv-col-amount');
+
+        const optsHtml = parsed.headers.map((h, i) => `<option value="${i}">${escapeHtml(h)}</option>`).join('');
+        dateSel.innerHTML = optsHtml;
+        merchSel.innerHTML = optsHtml;
+        amtSel.innerHTML = optsHtml;
+
+        parsed.headers.forEach((h, idx) => {
+          const low = h.toLowerCase();
+          if (low.includes('date')) dateSel.value = idx;
+          if (low.includes('desc') || low.includes('merchant') || low.includes('name') || low.includes('payee') || low.includes('memo')) merchSel.value = idx;
+          if (low.includes('amount') || low.includes('value') || low.includes('gbp')) amtSel.value = idx;
+        });
+
+        renderCSVPreview();
+      }
+
+      function renderCSVPreview() {
+        if (!uiState.csvParsed) return;
+        const { rows } = uiState.csvParsed;
+        const dateIdx = parseInt(document.getElementById('csv-col-date').value, 10) || 0;
+        const merchIdx = parseInt(document.getElementById('csv-col-merchant').value, 10) || 0;
+        const amtIdx = parseInt(document.getElementById('csv-col-amount').value, 10) || 0;
+        const invert = document.getElementById('csv-invert-signs').checked;
+
+        const tbody = document.getElementById('csv-preview-tbody');
+        tbody.innerHTML = rows.slice(0, 5).map(r => {
+          const isoDate = normalizeDateToISO(r[dateIdx]);
+          const merchant = r[merchIdx] || 'Unknown Merchant';
+          const amt = parseAmountValue(r[amtIdx], invert);
+          const auto = autoCategoriseMerchant(merchant, amt);
+          const cat = getCategoryById(auto.categoryId);
+
+          return `
+            <tr>
+              <td class="py-2 px-3 tabular-nums text-slate-600">${formatShortDate(isoDate)}</td>
+              <td class="py-2 px-3 font-medium text-slate-800">${escapeHtml(merchant)}</td>
+              <td class="py-2 px-3">
+                <span class="inline-flex items-center gap-1.5 text-slate-700">
+                  <span class="w-2 h-2 rounded-full" style="background-color: ${cat ? cat.color : '#64748b'}"></span>
+                  <span>${escapeHtml(cat ? cat.name : 'Uncategorised')}</span>
+                  ${auto.excluded ? `<span class="text-[10px] px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 font-semibold">${auto.reason}</span>` : ''}
+                </span>
+              </td>
+              <td class="py-2 px-3 text-right font-semibold tabular-nums ${amt >= 0 ? 'text-emerald-600' : 'text-slate-900'}">
+                ${amt >= 0 ? '+' : '-'}${formatGBP(Math.abs(amt))}
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function commitCSVImport() {
+        if (!uiState.csvParsed) return;
+        const { fileName, rows } = uiState.csvParsed;
+        const dateIdx = parseInt(document.getElementById('csv-col-date').value, 10) || 0;
+        const merchIdx = parseInt(document.getElementById('csv-col-merchant').value, 10) || 0;
+        const amtIdx = parseInt(document.getElementById('csv-col-amount').value, 10) || 0;
+        const invert = document.getElementById('csv-invert-signs').checked;
+        let targetAccId = document.getElementById('csv-target-account').value;
+
+        if (targetAccId === '__new_csv__' || state.accounts.length === 0) {
+          targetAccId = 'acc_csv_' + Date.now();
+          state.accounts.push({
+            id: targetAccId,
+            providerId: 'csv',
+            institution: 'CSV Import',
+            name: fileName.replace(/\.csv$/i, '').slice(0, 22) || 'Local CSV Account',
+            mask: 'FILE',
+            balance: 0,
+            color: '#475569',
+            initials: 'CS',
+            daysRemaining: 90,
+            includedInBudget: true,
+            source: 'Local CSV'
+          });
+        }
+
+        let imported = 0;
+        rows.forEach((r, idx) => {
+          const merchant = (r[merchIdx] || '').trim();
+          const amt = parseAmountValue(r[amtIdx], invert);
+          if (!merchant || amt === 0) return;
+
+          const isoDate = normalizeDateToISO(r[dateIdx]);
+          const auto = autoCategoriseMerchant(merchant, amt);
+
+          state.transactions.unshift({
+            id: 'tx_csv_' + Date.now() + '_' + idx,
+            date: isoDate,
+            accountId: targetAccId,
+            merchant,
+            amount: amt,
+            type: amt >= 0 ? 'income' : 'expense',
+            categoryId: auto.categoryId,
+            note: 'Imported from ' + fileName,
+            excluded: auto.excluded,
+            exclusionReason: auto.reason,
+            needsReview: false
+          });
+          imported++;
+        });
+
+        saveState();
+        renderAll();
+        closeModal('modal-csv-import');
+        showToast(`Imported ${imported} transactions from ${fileName}`, 'success');
+      }
+
+      // =====================================================================
+      // EXPORT REPORT, MODALS, TOASTS & DIALOGS
+      // =====================================================================
+      function exportCleanBudgetCSV() {
+        const headers = ['Date', 'Account', 'Merchant', 'Category', 'Type', 'Amount_GBP', 'Budget_Status', 'Exclusion_Reason', 'Note'];
+        const csvLines = [headers.join(',')];
+
+        state.transactions.forEach(tx => {
+          const acc = getAccountById(tx.accountId);
+          const cat = getCategoryById(tx.categoryId);
+          const effExcluded = isTransactionEffectivelyExcluded(tx);
+          const row = [
+            tx.date,
+            acc ? acc.name : 'Unknown',
+            tx.merchant,
+            cat ? cat.name : 'Uncategorised',
+            tx.type,
+            tx.amount.toFixed(2),
+            effExcluded ? 'Excluded' : 'Included',
+            effExcluded ? getEffectiveExclusionReason(tx) : '',
+            tx.note || ''
+          ].map(val => `"${String(val).replace(/"/g, '""')}"`);
+          csvLines.push(row.join(','));
+        });
+
+        const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.setAttribute('download', 'VaultLedger_Budget_Report_Nov2026.csv');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast('Exported clean CSV budget report', 'success');
+      }
+
+      window.openModal = function (id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('hidden');
+      };
+
+      window.closeModal = function (id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      };
+
+      window.openSecurityModal = function () {
+        openModal('modal-security');
+      };
+
+      let confirmCallback = null;
+      function openConfirmDialog(title, message, onConfirm) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        confirmCallback = onConfirm;
+        openModal('modal-confirm');
+      }
+
+      function showToast(message, variant = 'info') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const bgClass =
+          variant === 'success'
+            ? 'bg-slate-900 text-white border-emerald-500/40'
+            : 'bg-slate-900 text-white border-slate-700';
+
+        toast.className = `pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-lg border text-xs font-medium ${bgClass} animate-modal`;
+        toast.innerHTML = `
+          <span>${escapeHtml(message)}</span>
+          <button type="button" class="text-slate-400 hover:text-white ml-2">✕</button>
+        `;
+        toast.querySelector('button').addEventListener('click', () => toast.remove());
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          if (toast.parentNode) toast.remove();
+        }, 4200);
+      }
+
+      function showSmartRuleToast(merchant, categoryId, categoryName, otherCount) {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = 'pointer-events-auto bg-emerald-950 text-white border border-emerald-700 p-3.5 rounded-xl shadow-xl text-xs space-y-2 animate-modal';
+        toast.innerHTML = `
+          <div class="font-semibold text-emerald-200">Smart Categorisation Rule</div>
+          <p class="leading-relaxed">Apply <strong>${escapeHtml(categoryName)}</strong> to ${otherCount} other transaction${otherCount === 1 ? '' : 's'} from <strong>${escapeHtml(merchant)}</strong>?</p>
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button type="button" class="btn-dismiss px-2.5 py-1 rounded-lg text-emerald-300 hover:text-white">Only this one</button>
+            <button type="button" class="btn-apply px-3 py-1 rounded-lg font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950">Apply to All</button>
+          </div>
+        `;
+        toast.querySelector('.btn-dismiss').addEventListener('click', () => toast.remove());
+        toast.querySelector('.btn-apply').addEventListener('click', () => {
+          applySmartMerchantRule(merchant, categoryId);
+          toast.remove();
+        });
+        container.appendChild(toast);
+        setTimeout(() => {
+          if (toast.parentNode) toast.remove();
+        }, 8000);
+      }
+
+      // =====================================================================
+      // EVENT LISTENERS INITIALIZATION
+      // =====================================================================
+      function initEventListeners() {
+        document.getElementById('btn-open-connect').addEventListener('click', openConnectBankModal);
+        document.getElementById('btn-open-csv').addEventListener('click', () => {
+          uiState.csvParsed = null;
+          document.getElementById('csv-mapper-section').classList.add('hidden');
+          document.getElementById('btn-confirm-csv-import').disabled = true;
+          document.getElementById('csv-file-input').value = '';
+          openModal('modal-csv-import');
+        });
+        document.getElementById('btn-security-info').addEventListener('click', openSecurityModal);
+
+        const dataDropdown = document.getElementById('data-menu-dropdown');
+        document.getElementById('btn-data-menu').addEventListener('click', e => {
+          e.stopPropagation();
+          dataDropdown.classList.toggle('hidden');
+        });
+        document.addEventListener('click', () => dataDropdown.classList.add('hidden'));
+
+        document.getElementById('menu-manual-tx').addEventListener('click', openManualTxModal);
+        document.getElementById('btn-add-manual-inline').addEventListener('click', openManualTxModal);
+        document.getElementById('menu-export-csv').addEventListener('click', exportCleanBudgetCSV);
+        document.getElementById('menu-security-modal').addEventListener('click', openSecurityModal);
+
+        document.getElementById('menu-reset-demo').addEventListener('click', () => {
+          openConfirmDialog(
+            'Reset Demo Workspace?',
+            'This will restore the default Monzo, Barclays, and Chase accounts along with sample transactions and budgets.',
+            () => {
+              state = getDefaultState();
+              uiState.selectedTxIds.clear();
+              saveState();
+              renderAll();
+              showToast('Demo data restored', 'info');
+            }
+          );
+        });
+
+        document.getElementById('menu-clear-all').addEventListener('click', () => {
+          openConfirmDialog(
+            'Clear All Data?',
+            'This will wipe all connected accounts and transactions from your vault so you can start completely fresh.',
+            () => {
+              state.accounts = [];
+              state.transactions = [];
+              state.merchantRules = {};
+              uiState.selectedTxIds.clear();
+              saveState();
+              renderAll();
+              showToast('All ledger data cleared', 'info');
+            }
+          );
+        });
+
+        document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+          closeModal('modal-confirm');
+          if (typeof confirmCallback === 'function') {
+            confirmCallback();
+            confirmCallback = null;
+          }
+        });
+
+        document.getElementById('btn-ob-to-step-2').addEventListener('click', () => setOpenBankingStep(2));
+        document.getElementById('btn-ob-back-1').addEventListener('click', () => setOpenBankingStep(1));
+        document.getElementById('btn-ob-approve-sca').addEventListener('click', () => {
+          const btnText = document.getElementById('ob-approve-btn-text');
+          const orig = btnText.textContent;
+          btnText.textContent = 'Verifying SCA Token...';
+          setTimeout(() => {
+            btnText.textContent = orig;
+            completeOpenBankingConnection();
+          }, 550);
+        });
+
+        const dropzone = document.getElementById('csv-dropzone');
+        const fileInput = document.getElementById('csv-file-input');
+
+        dropzone.addEventListener('click', e => {
+          if (e.target.id === 'btn-load-sample-csv') return;
+          fileInput.click();
+        });
+        dropzone.addEventListener('dragover', e => {
+          e.preventDefault();
+          dropzone.classList.add('border-emerald-500', 'bg-emerald-50/40');
+        });
+        dropzone.addEventListener('dragleave', () => {
+          dropzone.classList.remove('border-emerald-500', 'bg-emerald-50/40');
+        });
+        dropzone.addEventListener('drop', e => {
+          e.preventDefault();
+          dropzone.classList.remove('border-emerald-500', 'bg-emerald-50/40');
+          const file = e.dataTransfer.files && e.dataTransfer.files[0];
+          if (file) handleCSVFile(file);
+        });
+        fileInput.addEventListener('change', e => {
+          const file = e.target.files && e.target.files[0];
+          if (file) handleCSVFile(file);
+        });
+
+        document.getElementById('btn-load-sample-csv').addEventListener('click', e => {
+          e.stopPropagation();
+          const sampleCSV = [
+            'Date,Description,Amount',
+            '2026-11-28,Waitrose & Partners,-56.40',
+            '2026-11-27,Caffe Nero,-4.15',
+            '2026-11-26,TfL Oyster Top-up,-20.00',
+            '2026-11-25,Internal Transfer to Savings,-150.00',
+            '2026-11-24,Client Freelance Invoice,420.00'
+          ].join('\n');
+          const parsed = parseCSVText(sampleCSV);
+          if (parsed) setupCSVMapper('UK_Bank_Statement_Sample.csv', parsed);
+        });
+
+        ['csv-col-date', 'csv-col-merchant', 'csv-col-amount', 'csv-invert-signs'].forEach(id => {
+          document.getElementById(id).addEventListener('change', renderCSVPreview);
+        });
+        document.getElementById('btn-confirm-csv-import').addEventListener('click', commitCSVImport);
+
+        document.getElementById('btn-clear-chart-filter').addEventListener('click', () => {
+          uiState.filters.categoryId = 'all';
+          renderAll();
+        });
+
+        document.getElementById('btn-new-category').addEventListener('click', () => {
+          document.getElementById('new-cat-name').value = '';
+          document.getElementById('new-cat-budget').value = '';
+          renderCategoryColorSwatches();
+          openModal('modal-new-category');
+        });
+
+        document.getElementById('form-new-category').addEventListener('submit', e => {
+          e.preventDefault();
+          const name = document.getElementById('new-cat-name').value.trim();
+          const budget = parseFloat(document.getElementById('new-cat-budget').value);
+          if (!name || isNaN(budget) || budget <= 0) return;
+
+          state.categories.splice(state.categories.length - 1, 0, {
+            id: 'cat_' + Date.now(),
+            name,
+            budget: Math.round(budget * 100) / 100,
+            color: uiState.selectedNewCatColor,
+            isIncomeOnly: false
+          });
+          saveState();
+          renderAll();
+          closeModal('modal-new-category');
+          showToast(`Created category "${name}" with ${formatGBP(budget)}/mo target`, 'success');
+        });
+
+        document.getElementById('form-manual-tx').addEventListener('submit', e => {
+          e.preventDefault();
+          const type = document.getElementById('manual-tx-type').value;
+          const rawAmt = Math.abs(parseFloat(document.getElementById('manual-tx-amount').value) || 0);
+          const merchant = document.getElementById('manual-tx-merchant').value.trim();
+          const date = document.getElementById('manual-tx-date').value || '2026-11-28';
+          let accountId = document.getElementById('manual-tx-account').value;
+          const categoryId = document.getElementById('manual-tx-category').value;
+          const note = document.getElementById('manual-tx-note').value.trim();
+          const excluded = document.getElementById('manual-tx-excluded').checked;
+
+          if (!merchant || rawAmt <= 0) return;
+
+          if (!accountId && state.accounts.length === 0) {
+            accountId = 'acc_cash_' + Date.now();
+            state.accounts.push({
+              id: accountId,
+              providerId: 'cash',
+              institution: 'Manual',
+              name: 'Cash & Manual Wallet',
+              mask: '0000',
+              balance: 0,
+              color: '#059669',
+              initials: '£',
+              daysRemaining: 90,
+              includedInBudget: true,
+              source: 'Manual'
+            });
+          }
+
+          const signedAmount = type === 'income' ? rawAmt : -rawAmt;
+          state.transactions.unshift({
+            id: 'tx_man_' + Date.now(),
+            date,
+            accountId,
+            merchant,
+            amount: signedAmount,
+            type,
+            categoryId,
+            note,
+            excluded,
+            exclusionReason: excluded ? 'One-off' : '',
+            needsReview: false
+          });
+
+          saveState();
+          renderAll();
+          closeModal('modal-manual-tx');
+          showToast(`Added "${merchant}" (${formatGBP(rawAmt)})`, 'success');
+        });
+
+        document.getElementById('filter-search').addEventListener('input', e => {
+          uiState.filters.search = e.target.value;
+          renderTransactionLedger();
+        });
+        document.getElementById('filter-account').addEventListener('change', e => {
+          uiState.filters.accountId = e.target.value;
+          renderTransactionLedger();
+        });
+        document.getElementById('filter-category').addEventListener('change', e => {
+          uiState.filters.categoryId = e.target.value;
+          renderAll();
+        });
+        document.getElementById('btn-reset-filters').addEventListener('click', () => {
+          uiState.filters = { search: '', accountId: 'all', categoryId: 'all', status: 'all' };
+          document.getElementById('filter-search').value = '';
+          renderAll();
+        });
+
+        document.querySelectorAll('.status-pill').forEach(btn => {
+          btn.addEventListener('click', () => {
+            uiState.filters.status = btn.getAttribute('data-status');
+            renderStatusPills();
+            renderTransactionLedger();
+          });
+        });
+
+        // Mobile Navigation Menu Toggle
+        const mobileMenuToggle = document.getElementById('btn-mobile-menu-toggle');
+        const mobileNavMenu = document.getElementById('mobile-navigation-menu');
+        const iconMenuOpen = document.getElementById('icon-mobile-menu-open');
+        const iconMenuClose = document.getElementById('icon-mobile-menu-close');
+
+        function toggleMobileMenu(forceClose = false) {
+          if (!mobileNavMenu) return;
+          const isCurrentlyOpen = !mobileNavMenu.classList.contains('hidden');
+          const shouldClose = forceClose || isCurrentlyOpen;
+
+          if (shouldClose) {
+            mobileNavMenu.classList.add('hidden');
+            if (mobileMenuToggle) mobileMenuToggle.setAttribute('aria-expanded', 'false');
+            if (iconMenuOpen) iconMenuOpen.classList.remove('hidden');
+            if (iconMenuClose) iconMenuClose.classList.add('hidden');
+          } else {
+            mobileNavMenu.classList.remove('hidden');
+            if (mobileMenuToggle) mobileMenuToggle.setAttribute('aria-expanded', 'true');
+            if (iconMenuOpen) iconMenuOpen.classList.add('hidden');
+            if (iconMenuClose) iconMenuClose.classList.remove('hidden');
+          }
+        }
+
+        if (mobileMenuToggle) {
+          mobileMenuToggle.addEventListener('click', e => {
+            e.stopPropagation();
+            toggleMobileMenu();
+          });
+        }
+
+        document.addEventListener('click', e => {
+          if (mobileNavMenu && !mobileNavMenu.contains(e.target) && mobileMenuToggle && !mobileMenuToggle.contains(e.target)) {
+            toggleMobileMenu(true);
+          }
+        });
+
+        const mobConnect = document.getElementById('mobile-btn-connect-bank');
+        if (mobConnect) {
+          mobConnect.addEventListener('click', () => {
+            toggleMobileMenu(true);
+            openConnectBankModal();
+          });
+        }
+
+        const mobCSV = document.getElementById('mobile-btn-import-csv');
+        if (mobCSV) {
+          mobCSV.addEventListener('click', () => {
+            toggleMobileMenu(true);
+            uiState.csvParsed = null;
+            document.getElementById('csv-mapper-section').classList.add('hidden');
+            document.getElementById('btn-confirm-csv-import').disabled = true;
+            document.getElementById('csv-file-input').value = '';
+            openModal('modal-csv-import');
+          });
+        }
+
+        const mobManual = document.getElementById('mobile-btn-manual-tx');
+        if (mobManual) {
+          mobManual.addEventListener('click', () => {
+            toggleMobileMenu(true);
+            openManualTxModal();
+          });
+        }
+
+        const mobExport = document.getElementById('mobile-btn-export-csv');
+        if (mobExport) {
+          mobExport.addEventListener('click', () => {
+            toggleMobileMenu(true);
+            exportCleanBudgetCSV();
+          });
+        }
+
+        const mobSec = document.getElementById('mobile-btn-security');
+        if (mobSec) {
+          mobSec.addEventListener('click', () => {
+            toggleMobileMenu(true);
+            openSecurityModal();
+          });
+        }
+
+        const mobReset = document.getElementById('mobile-btn-reset-demo');
+        if (mobReset) {
+          mobReset.addEventListener('click', () => {
+            toggleMobileMenu(true);
+            document.getElementById('menu-reset-demo').click();
+          });
+        }
+
+        const mobClear = document.getElementById('mobile-btn-clear-all');
+        if (mobClear) {
+          mobClear.addEventListener('click', () => {
+            toggleMobileMenu(true);
+            document.getElementById('menu-clear-all').click();
+          });
+        }
+
+        function handleSelectAll(checked) {
+          const filtered = getFilteredTransactions();
+          if (checked) {
+            filtered.forEach(t => uiState.selectedTxIds.add(t.id));
+          } else {
+            filtered.forEach(t => uiState.selectedTxIds.delete(t.id));
+          }
+          renderTransactionLedger();
+          renderBulkBar();
+        }
+
+        document.getElementById('select-all-tx').addEventListener('change', e => {
+          handleSelectAll(e.target.checked);
+        });
+
+        const mobileSelectAll = document.getElementById('select-all-tx-mobile');
+        if (mobileSelectAll) {
+          mobileSelectAll.addEventListener('change', e => {
+            handleSelectAll(e.target.checked);
+          });
+        }
+
+        document.getElementById('btn-bulk-clear').addEventListener('click', () => {
+          uiState.selectedTxIds.clear();
+          renderTransactionLedger();
+          renderBulkBar();
+        });
+
+        document.getElementById('btn-bulk-exclude').addEventListener('click', () => {
+          const reason = document.getElementById('bulk-exclude-reason').value;
+          const count = uiState.selectedTxIds.size;
+          state.transactions.forEach(tx => {
+            if (uiState.selectedTxIds.has(tx.id)) {
+              tx.excluded = true;
+              tx.exclusionReason = reason;
+              tx.needsReview = false;
+            }
+          });
+          uiState.selectedTxIds.clear();
+          saveState();
+          renderAll();
+          showToast(`Excluded ${count} transaction${count === 1 ? '' : 's'} (${reason})`, 'info');
+        });
+
+        document.getElementById('btn-bulk-include').addEventListener('click', () => {
+          const count = uiState.selectedTxIds.size;
+          state.transactions.forEach(tx => {
+            if (uiState.selectedTxIds.has(tx.id)) {
+              tx.excluded = false;
+              tx.exclusionReason = '';
+            }
+          });
+          uiState.selectedTxIds.clear();
+          saveState();
+          renderAll();
+          showToast(`Included ${count} transaction${count === 1 ? '' : 's'} in budget`, 'success');
+        });
+
+        document.getElementById('bulk-category-select').addEventListener('change', e => {
+          const catId = e.target.value;
+          if (!catId) return;
+          const count = uiState.selectedTxIds.size;
+          state.transactions.forEach(tx => {
+            if (uiState.selectedTxIds.has(tx.id)) {
+              tx.categoryId = catId;
+              tx.needsReview = false;
+            }
+          });
+          uiState.selectedTxIds.clear();
+          saveState();
+          renderAll();
+          const cat = getCategoryById(catId);
+          showToast(`Set category to "${cat ? cat.name : ''}" for ${count} items`, 'success');
+        });
+
+        document.addEventListener('keydown', e => {
+          if (e.key === 'Escape') {
+            toggleMobileMenu(true);
+            ['modal-connect-bank', 'modal-csv-import', 'modal-manual-tx', 'modal-new-category', 'modal-security', 'modal-confirm'].forEach(closeModal);
+          }
+        });
+      }
+
+      function handleCSVFile(file) {
+        const reader = new FileReader();
+        reader.onload = function (evt) {
+          const parsed = parseCSVText(evt.target.result);
+          if (!parsed || parsed.rows.length === 0) {
+            showToast('Could not detect valid rows in that CSV file.', 'info');
+            return;
+          }
+          setupCSVMapper(file.name, parsed);
+        };
+        reader.readAsText(file);
+      }
+
+      function openManualTxModal() {
+        const accSelect = document.getElementById('manual-tx-account');
+        const catSelect = document.getElementById('manual-tx-category');
+
+        accSelect.innerHTML = state.accounts.length > 0
+          ? state.accounts.map(a => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('')
+          : `<option value="">Cash &amp; Manual Wallet</option>`;
+
+        catSelect.innerHTML = state.categories.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+        document.getElementById('manual-tx-merchant').value = '';
+        document.getElementById('manual-tx-amount').value = '';
+        document.getElementById('manual-tx-note').value = '';
+        document.getElementById('manual-tx-excluded').checked = false;
+        openModal('modal-manual-tx');
+      }
+
+      function renderCategoryColorSwatches() {
+        const container = document.getElementById('new-cat-colors');
+        container.innerHTML = CATEGORY_COLOR_PALETTE.map(hex => {
+          const selected = uiState.selectedNewCatColor === hex;
+          return `
+            <button
+              type="button"
+              onclick="pickNewCatColor('${hex}')"
+              aria-label="Color swatch ${hex}"
+              class="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl transition ${selected ? 'bg-slate-100 ring-2 ring-slate-900' : 'hover:bg-slate-50'}"
+            >
+              <span class="w-7 h-7 rounded-full transition shadow-xs ${selected ? 'scale-110' : 'opacity-85 hover:opacity-100'}" style="background-color: ${hex}"></span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      window.pickNewCatColor = function (hex) {
+        uiState.selectedNewCatColor = hex;
+        renderCategoryColorSwatches();
+      };
+
+      initEventListeners();
+      renderAll();
+    })();
+  </script>
+
+  <!-- ===================================================================== -->
+  <!-- FIREBASE AUTHENTICATION & REAL-TIME CLOUD FIRESTORE SYNC MODULE       -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    const cfg = window.VAULTLEDGER_FIREBASE_CONFIG || {};
+    const isConfigured = Boolean(
+      cfg.apiKey &&
+      !cfg.apiKey.startsWith("PASTE_") &&
+      cfg.projectId &&
+      !cfg.projectId.startsWith("PASTE_")
+    );
+
+    const syncPill = document.getElementById("cloud-sync-pill");
+    const syncDot = document.getElementById("cloud-sync-dot");
+    const syncText = document.getElementById("cloud-sync-text");
+
+    function setSyncBadge(status, label) {
+      if (!syncPill || !syncDot || !syncText) return;
+      syncText.textContent = label;
+      if (status === "synced") {
+        syncPill.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200/80";
+        syncDot.className = "w-2 h-2 rounded-full bg-emerald-500";
+      } else if (status === "syncing") {
+        syncPill.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200/80";
+        syncDot.className = "w-2 h-2 rounded-full bg-amber-500 animate-pulse";
+      } else if (status === "error") {
+        syncPill.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-rose-50 text-rose-800 border border-rose-200/80";
+        syncDot.className = "w-2 h-2 rounded-full bg-rose-500";
+      } else {
+        syncPill.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200/80";
+        syncDot.className = "w-2 h-2 rounded-full bg-slate-400";
+      }
+    }
+
+    if (!isConfigured) {
+      setSyncBadge("local", "Local-Only Mode");
+    } else {
+      const app = initializeApp(cfg);
+      const auth = getAuth(app);
+      const db = getFirestore(app);
+
+      const authOverlay = document.getElementById("firebase-auth-overlay");
+      const checkingState = document.getElementById("auth-checking-state");
+      const loginForm = document.getElementById("firebase-login-form");
+      const authError = document.getElementById("firebase-auth-error");
+      const signInBtn = document.getElementById("btn-firebase-signin");
+      const signInText = document.getElementById("btn-signin-text");
+
+      let currentUser = null;
+      let unsubscribeSnapshot = null;
+
+      // Show lock screen immediately until Firebase verifies session
+      authOverlay.classList.remove("hidden");
+      setSyncBadge("syncing", "Connecting...");
+
+      window.VaultCloudSync = {
+        pushState: async function (stateObj) {
+          if (!currentUser) return;
+          setSyncBadge("syncing", "Syncing...");
+          try {
+            const userDocRef = doc(db, "users", currentUser.uid, "vaultledger", "state");
+            await setDoc(userDocRef, {
+              accounts: stateObj.accounts || [],
+              categories: stateObj.categories || [],
+              transactions: stateObj.transactions || [],
+              merchantRules: stateObj.merchantRules || {},
+              updatedAt: serverTimestamp()
+            });
+            setSyncBadge("synced", "Cloud Synced");
+          } catch (err) {
+            console.error("Firestore sync write error:", err);
+            setSyncBadge("error", "Sync Error");
+            if (window.VaultAppBridge) {
+              window.VaultAppBridge.showToast("Cloud sync failed: " + (err.message || "Check Firestore rules"), "info");
+            }
+          }
+        }
+      };
+
+      onAuthStateChanged(auth, (user) => {
+        if (unsubscribeSnapshot) {
+          unsubscribeSnapshot();
+          unsubscribeSnapshot = null;
+        }
+
+        if (user) {
+          currentUser = user;
+          authOverlay.classList.add("hidden");
+          setSyncBadge("syncing", "Syncing...");
+
+          // Reveal user email & Sign Out controls
+          const desktopEmail = document.getElementById("menu-user-email-header");
+          const mobileEmail = document.getElementById("mobile-user-email-header");
+          const desktopSignout = document.getElementById("menu-firebase-signout");
+          const desktopDivider = document.getElementById("menu-signout-divider");
+          const mobileSignout = document.getElementById("mobile-btn-firebase-signout");
+
+          if (desktopEmail) {
+            desktopEmail.textContent = "Signed in: " + user.email;
+            desktopEmail.classList.remove("hidden");
+          }
+          if (mobileEmail) {
+            mobileEmail.textContent = "Signed in: " + user.email;
+            mobileEmail.classList.remove("hidden");
+          }
+          if (desktopDivider) desktopDivider.classList.remove("hidden");
+          if (desktopSignout) {
+            desktopSignout.classList.remove("hidden");
+            desktopSignout.classList.add("flex");
+          }
+          if (mobileSignout) {
+            mobileSignout.classList.remove("hidden");
+            mobileSignout.classList.add("flex");
+          }
+
+          // Real-time listener on users/{uid}/vaultledger/state
+          const userDocRef = doc(db, "users", user.uid, "vaultledger", "state");
+          unsubscribeSnapshot = onSnapshot(
+            userDocRef,
+            (docSnap) => {
+              if (docSnap.exists()) {
+                if (!docSnap.metadata.hasPendingWrites && window.VaultAppBridge) {
+                  window.VaultAppBridge.applyRemoteState(docSnap.data());
+                }
+                setSyncBadge("synced", "Cloud Synced");
+              } else {
+                // First-time sign-in: seed Firestore with current local state
+                if (window.VaultAppBridge) {
+                  window.VaultCloudSync.pushState(window.VaultAppBridge.getState());
+                }
+              }
+            },
+            (err) => {
+              console.error("Firestore onSnapshot error:", err);
+              setSyncBadge("error", "Sync Blocked");
+            }
+          );
+        } else {
+          currentUser = null;
+          setSyncBadge("local", "Locked");
+          checkingState.classList.add("hidden");
+          loginForm.classList.remove("hidden");
+          authOverlay.classList.remove("hidden");
+        }
+      });
+
+      loginForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        authError.classList.add("hidden");
+        const email = document.getElementById("auth-email").value.trim();
+        const password = document.getElementById("auth-password").value;
+
+        signInBtn.disabled = true;
+        signInText.textContent = "Signing in...";
+
+        try {
+          await signInWithEmailAndPassword(auth, email, password);
+          document.getElementById("auth-password").value = "";
+        } catch (err) {
+          let friendly = "Sign-in failed. Please check your email and password.";
+          if (err.code === "auth/invalid-credential" || err.code === "auth/wrong-password" || err.code === "auth/user-not-found") {
+            friendly = "Invalid email or password. Make sure this user was added in Firebase Console → Authentication → Users.";
+          } else if (err.code === "auth/too-many-requests") {
+            friendly = "Too many failed attempts. Please wait a moment and try again.";
+          } else if (err.message) {
+            friendly = err.message;
+          }
+          authError.textContent = friendly;
+          authError.classList.remove("hidden");
+        } finally {
+          signInBtn.disabled = false;
+          signInText.textContent = "Unlock Budget Vault";
+        }
+      });
+
+      const handleSignOut = async () => {
+        try {
+          await signOut(auth);
+        } catch (err) {
+          console.error("Sign out failed:", err);
+        }
+      };
+
+      const desktopSignoutBtn = document.getElementById("menu-firebase-signout");
+      if (desktopSignoutBtn) desktopSignoutBtn.addEventListener("click", handleSignOut);
+
+      const mobileSignoutBtn = document.getElementById("mobile-btn-firebase-signout");
+      if (mobileSignoutBtn) mobileSignoutBtn.addEventListener("click", handleSignOut);
+    }
+  </script>
+</body>
+</html>
